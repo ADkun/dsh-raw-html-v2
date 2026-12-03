@@ -21,3 +21,6 @@ Thumbs.db
 .idea/
 .vscode/
 /.flashgrep-index-engine/
+
+# 临时产物（BOT 调试 / 探针脚本 / 装依赖落点，不入库）
+_tmp/
