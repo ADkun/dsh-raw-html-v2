@@ -24,3 +24,6 @@ Thumbs.db
 
 # 临时产物（BOT 调试 / 探针脚本 / 装依赖落点，不入库）
 _tmp/
+
+# 锁文件只用 pnpm-lock.yaml（本仓库用 pnpm）；npm 会另生成这个，不入库
+package-lock.json
