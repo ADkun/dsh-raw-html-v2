@@ -313,5 +313,256 @@ console.log('源码接线：默认开 + 设置面板开关存在')
 }
 
 console.log('')
+console.log('Part B：被 markdown 空行拆成多兄弟节点的卡 → 缝合后仍渲染')
+{
+  const CARD2 = '<div id="vcp-root">\n<div class="a">雨夜</div>\n\n<div class="b">第二段</div>\n</div>'
+  const parts2 = CARD2.split(/\n\n/)
+  eq('前提：空行确实把它切成 2 段', parts2.length, 2)
+
+  // 2 段：渲染成功 + 源码消失 + cleanup 逐字节还原
+  {
+    const f = mk(parts2.map((text) => ({ text })))
+    const before = f.md.innerHTML
+    const first = cardNodeOf(f.doc, f.bubble)
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('2 段卡渲染 1 次', calls.length, 1)
+    eq('渲染 html 含两段内容', calls[0].indexOf('雨夜') !== -1 && calls[0].indexOf('第二段') !== -1, true)
+    eq('2 段卡：1 个宿主', f.doc.querySelectorAll('[data-vcp-safe-card]').length, 1)
+    eq('2 段卡：源码文本不再显示', f.md.textContent.indexOf('<div id="vcp-root"') === -1, true)
+    post._test.reap()
+    eq('reap 不误清多节点缝合的宿主', f.doc.querySelectorAll('[data-vcp-safe-card]').length, 1)
+    post._test.cleanupEntry(first)
+    eq('cleanup 后宿主清零', f.doc.querySelectorAll('[data-vcp-safe-card]').length, 0)
+    eq('cleanup 后 DOM 逐字节还原', f.md.innerHTML, before)
+    eq('cleanup 后接管记录清零', post._test.hosts.length, 0)
+  }
+
+  // 2 段但直接是裸文本节点（无 <p> 包裹，模拟另一类 markdown 输出）
+  {
+    const f = mk([{ bare: parts2[0] }, { bare: '\n' }, { bare: parts2[1] }])
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('裸文本 2 段也渲染 1 次', calls.length, 1)
+    eq('裸文本 2 段：1 个宿主', f.doc.querySelectorAll('[data-vcp-safe-card]').length, 1)
+  }
+
+  // 2 段之间只有一个 <br> 承载（无 <p>）
+  {
+    const f = mk([{ bare: parts2[0] }, { bare: parts2[1] }])
+    const br = f.doc.createElement('br')
+    f.md.insertBefore(br, f.md.childNodes[1])
+    const before = f.md.innerHTML
+    const first = cardNodeOf(f.doc, f.bubble)
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('<br> 分隔 2 段也渲染 1 次', calls.length, 1)
+    eq('<br> 被随卡移除', f.md.querySelectorAll('br').length, 0)
+    post._test.cleanupEntry(first)
+    eq('<br> cleanup 后逐字节还原', f.md.innerHTML, before)
+  }
+
+  // 3 段：多个空行
+  {
+    const CARD3 = '<div id="vcp-root">\n<div class="a">一</div>\n\n<div class="b">二</div>\n\n<div class="c">三</div>\n</div>'
+    const parts3 = CARD3.split(/\n\n/)
+    eq('前提：切成 3 段', parts3.length, 3)
+    const f = mk(parts3.map((text) => ({ text })))
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('3 段卡渲染 1 次', calls.length, 1)
+    eq('3 段内容都在', ['一', '二', '三'].every((x) => calls[0].indexOf(x) !== -1), true)
+    eq('3 段卡：1 个宿主', f.doc.querySelectorAll('[data-vcp-safe-card]').length, 1)
+  }
+
+  // 中间段是纯文字（无标签）：仍应视为卡内内容
+  {
+    const CARD_MIX = '<div id="vcp-root">\n<div class="top">开</div>\n\n中间一句纯文字\n\n<div class="bottom">合</div>\n</div>'
+    const p = CARD_MIX.split(/\n\n/)
+    eq('前提：混合卡切成 3 段', p.length, 3)
+    const f = mk([{ text: '前言。' }, { text: p[0] }, { text: p[1] }, { text: p[2] }, { text: '后记。' }])
+    const ps = f.md.querySelectorAll('p')
+    const guideBefore = ps[0].outerHTML
+    const tailBefore = ps[4].outerHTML
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('纯文字中段卡渲染 1 次', calls.length, 1)
+    eq('开/纯文字/合三部分都在', ['开', '中间一句纯文字', '合'].every((x) => calls[0].indexOf(x) !== -1), true)
+    eq('引导语原样', f.md.querySelectorAll('p')[0].outerHTML, guideBefore)
+    eq('结尾原样', f.md.querySelectorAll('p')[1].outerHTML, tailBefore)
+    eq('只留引导/结尾两个 p', f.md.querySelectorAll('p').length, 2)
+  }
+
+  // 引导语 + 空行 + 卡 + 空行 + 结尾
+  {
+    const f = mk([{ text: '先说结论：' }, { text: parts2[0] }, { text: parts2[1] }, { text: '以上。' }])
+    const ps = f.md.querySelectorAll('p')
+    const guideBefore = ps[0].outerHTML
+    const tailBefore = ps[3].outerHTML
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('前后文夹卡：渲染 1 次', calls.length, 1)
+    eq('引导语原样', f.md.querySelectorAll('p')[0].outerHTML, guideBefore)
+    eq('结尾原样', f.md.querySelectorAll('p')[1].outerHTML, tailBefore)
+    eq('只留引导/结尾两个 p', f.md.querySelectorAll('p').length, 2)
+  }
+}
+
+console.log('')
+console.log('Part B：边界与安全（不误切、两卡各渲染、流式未闭合不误伤）')
+{
+  // 行内/段落提及，无真实配平卡
+  {
+    const f = mk([{ text: '示例：<div id="vcp-root"> 这种写法没有闭合' }, { text: '后面是普通正文。' }])
+    const before = f.md.innerHTML
+    const { post, count } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('行内提及不渲染', count(), 0)
+    eq('行内提及 DOM 不变', f.md.innerHTML, before)
+  }
+  // 一张消息两张卡，卡间有空行
+  {
+    const CARD_A = '<div id="vcp-root">\n<div class="a">A1</div>\n\n<div class="a2">A2</div>\n</div>'
+    const CARD_B = '<div id="vcp-root">\n<div class="b">B1</div>\n\n<div class="b2">B2</div>\n</div>'
+    const blocks = []
+    for (const part of CARD_A.split(/\n\n/)) blocks.push({ text: part })
+    blocks.push({ bare: '\n' })
+    for (const part of CARD_B.split(/\n\n/)) blocks.push({ text: part })
+    const f = mk(blocks)
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('两卡各渲染一次', calls.length, 2)
+    eq('两卡两个宿主', f.doc.querySelectorAll('[data-vcp-safe-card]').length, 2)
+    eq('两卡内容都在', calls[0].indexOf('A1') !== -1 && calls[1].indexOf('B1') !== -1, true)
+  }
+  // L1：<li> 内被空行拆开的卡也能缝合（承载块与白名单对齐）
+  {
+    const CARD_LI = '<div id="vcp-root">\n<div class="a">甲</div>\n\n<div class="b">乙</div>\n</div>'
+    const lp = CARD_LI.split(/\n\n/)
+    const f = mk([])
+    const ul = f.doc.createElement('ul')
+    const li = f.doc.createElement('li')
+    ul.appendChild(li); f.md.appendChild(ul)
+    li.appendChild(f.doc.createTextNode(lp[0]))
+    li.appendChild(f.doc.createTextNode(lp[1]))
+    const before = f.md.innerHTML
+    const first = cardNodeOf(f.doc, f.bubble)
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('<li> 内拆卡渲染 1 次', calls.length, 1)
+    eq('<li> 内拆卡：1 个宿主', f.doc.querySelectorAll('[data-vcp-safe-card]').length, 1)
+    post._test.cleanupEntry(first)
+    eq('<li> cleanup 后逐字节还原', f.md.innerHTML, before)
+  }
+  // 流式/未闭合：不报错、不渲染、DOM 不变
+  {
+    const f = mk([{ text: '<div id="vcp-root">' }, { text: '<div class="rain">雨还在下' }])
+    const before = f.md.innerHTML
+    const { post, count } = mkPost(f.dom)
+    let threw = null
+    try { post._test.handleBubble(f.bubble) } catch (e) { threw = e }
+    eq('流式未闭合不抛异常', !threw, true)
+    eq('流式未闭合不渲染', count(), 0)
+    eq('流式未闭合 DOM 不变', f.md.innerHTML, before)
+  }
+}
+
+
+
+console.log('')
+console.log('Part C：B1/B2 误判守卫（纯文字演示/引用不得当卡缝合）')
+{
+  // B1：三段 = <div id="vcp-root"> / 纯文字 / </div>（跨度内没有任何嵌套元素标签）
+  {
+    const DEMO = '<div id="vcp-root">\n\n这是一段演示文字\n\n</div>'
+    const parts = DEMO.split(/\n\n/)
+    eq('前提：B1 切成 3 段', parts.length, 3)
+    const f = mk(parts.map((text) => ({ text })))
+    const before = f.md.innerHTML
+    const { post, count } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('B1 纯文字演示：不渲染', count(), 0)
+    eq('B1 纯文字演示：无宿主', f.doc.querySelectorAll('[data-vcp-safe-card]').length, 0)
+    eq('B1 纯文字演示：DOM 逐字节不变', f.md.innerHTML, before)
+  }
+  // B2：前有「下面演示标签：」引导、中间纯文字演示、后有「以上。」结尾
+  {
+    const DEMO = '<div id="vcp-root">\n\n这个卡只有一个 div 和一段说明文字\n\n</div>'
+    const parts = DEMO.split(/\n\n/)
+    eq('前提：B2 切成 3 段', parts.length, 3)
+    const f = mk([{ text: '下面演示标签：' }, ...parts.map((text) => ({ text })), { text: '以上。' }])
+    const before = f.md.innerHTML
+    const { post, count } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('B2 引文演示：不渲染', count(), 0)
+    eq('B2 引文演示：DOM 逐字节不变', f.md.innerHTML, before)
+    eq('B2 引文演示：引导/结尾等 5 个 p 全保留', f.md.querySelectorAll('p').length, 5)
+  }
+  // 对照：含真实子元素的纯文字中段卡（M2）仍必须渲染，守卫不得误伤
+  {
+    const CARD_MIX = '<div id="vcp-root">\n<div class="top">开</div>\n\n中间一句纯文字\n\n<div class="bottom">合</div>\n</div>'
+    const p = CARD_MIX.split(/\n\n/)
+    const f = mk([{ text: p[0] }, { text: p[1] }, { text: p[2] }])
+    const { post, calls } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('守卫不误伤：含子元素的纯文字中段卡仍渲染 1 次', calls.length, 1)
+    eq('守卫不误伤：内容齐全', ['开', '中间一句纯文字', '合'].every((x) => calls[0].indexOf(x) !== -1), true)
+  }
+}
+
+console.log('')
+console.log('Part C：代码围栏/行内代码里的 vcp-root 演示 → 不渲染、原样')
+{
+  // <pre><code> 内整段卡（单节点 applyCard 路径）
+  {
+    const f = mk([])
+    const pre = f.doc.createElement('pre')
+    const code = f.doc.createElement('code')
+    code.appendChild(f.doc.createTextNode(CARD))
+    pre.appendChild(code)
+    f.md.appendChild(pre)
+    const before = f.md.innerHTML
+    const { post, count } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('<pre><code> 整卡：不渲染', count(), 0)
+    eq('<pre><code> 整卡：DOM 逐字节不变', f.md.innerHTML, before)
+  }
+  // 行内 <code> 内整段卡
+  {
+    const f = mk([])
+    const p = f.doc.createElement('p')
+    p.appendChild(f.doc.createTextNode('示例：'))
+    const code = f.doc.createElement('code')
+    code.appendChild(f.doc.createTextNode(CARD))
+    p.appendChild(code)
+    f.md.appendChild(p)
+    const before = f.md.innerHTML
+    const { post, count } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('<code> 内整卡：不渲染', count(), 0)
+    eq('<code> 内整卡：DOM 逐字节不变', f.md.innerHTML, before)
+  }
+  // <pre><code> 内被空行拆开（走 stitch 路径）也不缝合
+  {
+    const CARD2 = '<div id="vcp-root">\n<div class="a">雨夜</div>\n\n<div class="b">第二段</div>\n</div>'
+    const parts2 = CARD2.split(/\n\n/)
+    const f = mk([])
+    const pre = f.doc.createElement('pre')
+    const code = f.doc.createElement('code')
+    code.appendChild(f.doc.createTextNode(parts2[0]))
+    code.appendChild(f.doc.createTextNode('\n'))
+    code.appendChild(f.doc.createTextNode(parts2[1]))
+    pre.appendChild(code)
+    f.md.appendChild(pre)
+    const before = f.md.innerHTML
+    const { post, count } = mkPost(f.dom)
+    post._test.handleBubble(f.bubble)
+    eq('<pre><code> 拆段卡：不缝合', count(), 0)
+    eq('<pre><code> 拆段卡：DOM 逐字节不变', f.md.innerHTML, before)
+  }
+}
+
+
+console.log('')
 console.log((fail === 0 ? '全部通过' : '有失败') + '：' + pass + ' passed, ' + fail + ' failed')
 process.exit(fail === 0 ? 0 : 1)
