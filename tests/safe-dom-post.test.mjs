@@ -12,7 +12,7 @@ const { JSDOM } = require('jsdom')
 const CLIENT = path.resolve(HERE, '../lib/client.js')
 const src = readFileSync(CLIENT, 'utf8')
 
-const TARGETS = ['scanVcpDiv', 'asCardHtml', 'createSafeDomPost']
+const TARGETS = ['scanVcpDiv', 'vcpCardTailOnly', 'vcpCardOpenAtStart', 'vcpSpanHasElementTag', 'asCardHtml', 'createSafeDomPost']
 function extractFn(name) {
   const anchor = new RegExp('^[ \\t]*function ' + name + '\\s*\\(', 'm')
   const am = anchor.exec(src)

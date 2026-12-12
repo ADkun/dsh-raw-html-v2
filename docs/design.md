@@ -41,6 +41,7 @@ last_reviewed: 2026-12-12
 - [机检] 卡内「容器 id 数字 == `<style>` 作用域 uid 数字」（I1）必须成立 —— 来源：2026-12-12 线上事故「发消息后旧卡退化、刷新才恢复」。流式增量帧错位会把坏帧冻结进 settle 缓存，只有刷新（清缓存 + 单次 fullRender）才恢复。持久退化需「多卡流式且结算时至少一张卡未闭合/pending」——闭合卡结算即被纠正（作用域一致则复用、否则 fullRender），故真机复现须构造该场景（对抗评审 F1）。载体：[testing-guide.md](testing-guide.md) 的 T1–T16。
 - [评] 禁止手改 vendored v1 引擎内部状态机 —— 来源：评审决定（第三方引擎，手改随上游更新复发且不可维护；引擎层 guard 修正在 roadmap 待决策）。客户端自检对成因鲁棒，不依赖引擎内部实现。
 - [机检] 业务代码一律经 `vcpEngine` adapter 访问引擎（禁止直接使用 `window.__vcpStable` / `_test` / `__vcpMath`）—— 来源：2026-12-12 深化·候选1（封 5 处魔法串泄漏）。载体：`tests/engine-adapter.test.mjs`。
+- [机检] 卡片文本形态谓词单一来源 `cardShape`（`vcpCardTailOnly` / `vcpCardOpenAtStart` / `vcpSpanHasElementTag`），切段与 DOM 后处理共用，禁各自重写正则 —— 来源：2026-12-12 深化·候选2。载体：`tests/card-shape.test.mjs`。
 - [机检] 改 `lib/client.js` 后必须 `node --check lib/client.js` 通过 —— 来源：手写 bundle 无 JSX，语法错误会使 slot 崩溃、整条消息退回源码。载体：根 `AGENTS.md` Quality Gates。
 - [评] 一致性纪律：settle 复用只在作用域一致时发生，且缓存 16 条 LRU 上限、且 memo 键消息级唯一 —— 来源：事故最小化「坏帧感染面」+ 跨消息别名修复。载体：T10–T13、`tests/settle-cache.test.mjs`。
 - [评] 性能预算：IO 热窗只对「可视 + 预取半径」内的卡片全量渲染、远离降级占位，流式与完成保活窗口（`VCP_SETTLE_KEEP_MS`）内强制全量 —— 来源：历史卡累积卡顿压测。载体：对抗评审（滚动历史会话无明显掉帧）。
