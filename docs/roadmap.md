@@ -22,7 +22,6 @@ last_reviewed: 2026-12-12
 |---|---|---|---|
 | 上游 v1 引擎 open-tag 复用守卫修正 | 先确认上游 v1 源渠道；引擎层修守卫后，多消息交错流式帧不再产生容器 id 与样式 uid 错位（复现脚本不再失配），或明确不修（客户端 vcpScopeOk 自检已兜底） | needs-decision | [design.md](design.md) |
 | 流式自愈路径的脚本副作用 | 自愈调 render(rawHtml,false) 会走 flushTrustedScripts（流式 parseFrag 本已 flush 且去重）；需确认可信模式含 script 的卡在自愈路径是否需抑制脚本执行（对抗评审 F7） | needs-decision | [design.md](design.md) |
-| 深化·候选4 cardRenderer 统一 slot 与后处理两条渲染路径 | 两条路径共用同一 interface，guard/修复在 implementation 内；后处理路径也受 font guard（依赖候选1 打底） | needs-decision | [design.md](design.md) |
 | 深化·候选5 拆分 client.js 巨型闭包为深 module（先切 createSafeDomPost） | createSafeDomPost 可独立装载单测；apply 只做装配 | needs-decision | [design.md](design.md) |
 | 深化·候选6 index.js 分层 styleRepo + promptBuilder | handleInner 退化为薄路由；repo/prompt 可单测 | needs-decision | [design.md](design.md) |
 
