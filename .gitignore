@@ -27,3 +27,6 @@ _tmp/
 
 # 锁文件只用 pnpm-lock.yaml（本仓库用 pnpm）；npm 会另生成这个，不入库
 package-lock.json
+
+# 文档过程件（adg 临时区，过程文件不入库）
+docs-work/

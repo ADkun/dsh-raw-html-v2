@@ -19,6 +19,7 @@ docs/showcase/**
 
 # —— 过程件临时目录（探针脚本、装依赖产物，不建卡）——
 _tmp/**
+docs-work/**
 
 # —— 锁文件 / 许可证 / git 元数据 ——
 pnpm-lock.yaml

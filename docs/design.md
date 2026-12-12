@@ -1,0 +1,52 @@
+---
+title: dsh-raw-html-v2 插件设计
+owner: dsh-plugins
+status: current
+last_reviewed: 2026-12-12
+---
+
+# dsh-raw-html-v2 插件设计
+
+把 AI 正文里的裸 `<div id="vcp-root">` HTML 渲染成「按消息作用域化」的视觉卡片：复用 vendored v1 渲染引擎，配合 Host 侧协议注入与字体/资源服务。本文件只写当前真相与不变量；未来意图见 [roadmap.md](roadmap.md)，用例与判据见 [testing-guide.md](testing-guide.md)。
+
+## 职责与边界
+负责：正文裸 HTML → 卡片（切段、作用域化、流式/终态渲染、字体锁、防闪复用、IO 热窗性能）；Host 侧 VCP 协议提示词注入、`/fonts-v2` 与 `/vendor-v2` 静态资源、loopback RPC 开关。
+不负责：不解析模型语义、不生成卡内容（内容由模型按协议输出）；不改写 vendored v1 引擎内部状态机（见 [roadmap.md](roadmap.md) 待决策）；不做消息数据持久化。
+
+## 依赖关系
+- 依赖：v1 渲染引擎 `assets/vendor/vcp-engine-v1.js`，经 `window.__vcpStable.render(html, streaming)` / `fixBlank(html)` 调用，并注入 `vc` / `hp` React 适配层；Host 服务 `settings` / `systemPrompt` / `webServer`。
+- 被依赖：DSH 前端 `conversation.chat.node` 槽（`assistant-step`，priority -10）消费本渲染器；Bot/子代理界面的 DOM 后处理。
+- 跨模块改动路由：动到卡渲染、作用域化或 settle 复用语义时，先读本文件与 [testing-guide.md](testing-guide.md)；动到引擎内部语义先读它的对外契约 `window.__vcpStable`。
+
+## 核心数据模型
+
+### 作用域卡（不可变值对象）
+一张合法卡 = 引擎一次非流式整串 `render`（fullRender）产物：根容器 `id="vcp-msg-N"` 与卡内 `<style>` 里的 `#vcp-msg-N` 同源、数字必须相等（见 I1）。这是值对象的定义与判据——流式增量帧可能违反（跨帧复用旧 open 状态，容器沿用旧帧 uid、style 获当前帧 uid），须由 `vcpScopeOk()` 检出并整串 fullRender 重建纠正。
+- 属性：容器 id 的数字 `N`；`<style>` 作用域选择器的数字 `M`。
+- 不变量：
+  - I1：一张卡内 `N` 必须等于 `M`；容器或样式其一不存在时视为一致（无 CSS 卡 / 整页程序页）。
+  - I2：作用域 uid 只由引擎 `scopeVcp` 分配（同一消息跨帧复用、多消息切换换号）；客户端**禁止**改写或伪造 uid。
+
+### settle 复用缓存（vcpSettleMemo）
+键 `key → { html, el }`，用于 settle 帧复用上帧元素、消除「全部渲染完又闪一下」；上限 `VCP_SETTLE_MEMO_MAX`（16），LRU 逐出最旧。
+- 不变量：
+  - I3：仅当 `hit.html === rawHtml && el 非空 && vcpScopeOk(el)` 为真才复用缓存元素；否则删除该条、走全新渲染。
+  - I4：流式帧渲染出的元素若 `vcpScopeOk(el)` 为假（作用域错位），必须丢弃增量产物、改用非流式整串 `fullRender` 重建，并记录重建元素。
+
+## 对外接口
+浏览器侧暴露 `window.__vcpStable`（引擎句柄）、`window.__dshInput`（交互桥）、`window.__vcpPost`（DOM 后处理）、`window.__vcpTrusted`；Host 侧暴露 `/fonts-v2`、`/vendor-v2` 静态路由与 `/dsh-raw-html-v2` loopback RPC。完整签名以 `lib/client.js` 与 `lib/index.js` 的导出为准，此处只给语义。
+
+## 非功能红线
+- [机检] 卡内「容器 id 数字 == `<style>` 作用域 uid 数字」（I1）必须成立 —— 来源：2026-12-12 线上事故「发消息后旧卡退化、刷新才恢复」。流式增量帧错位会把坏帧冻结进 settle 缓存，只有刷新（清缓存 + 单次 fullRender）才恢复。持久退化需「多卡流式且结算时至少一张卡未闭合/pending」——闭合卡结算即被纠正（作用域一致则复用、否则 fullRender），故真机复现须构造该场景（对抗评审 F1）。载体：[testing-guide.md](testing-guide.md) 的 T1–T16。
+- [评] 禁止手改 vendored v1 引擎内部状态机 —— 来源：评审决定（第三方引擎，手改随上游更新复发且不可维护；引擎层 guard 修正在 roadmap 待决策）。客户端自检对成因鲁棒，不依赖引擎内部实现。
+- [机检] 改 `lib/client.js` 后必须 `node --check lib/client.js` 通过 —— 来源：手写 bundle 无 JSX，语法错误会使 slot 崩溃、整条消息退回源码。载体：根 `AGENTS.md` Quality Gates。
+- [评] 一致性纪律：settle 复用只在作用域一致时发生，且缓存有 16 条 LRU 上限 —— 来源：事故最小化「坏帧感染面」。载体：T10–T13。
+- [评] 性能预算：IO 热窗只对「可视 + 预取半径」内的卡片全量渲染、远离降级占位，流式与完成保活窗口（`VCP_SETTLE_KEEP_MS`）内强制全量 —— 来源：历史卡累积卡顿压测。载体：对抗评审（滚动历史会话无明显掉帧）。
+- [评] 幂等：`VcpRootFontGuard` 每帧 commit 幂等重设根字体 `!important`，settle 后的 F7 补跑为同值/幂等操作（零重渲）—— 来源：字体回退与样式表未收录事故。
+- [评] 数据安全：可信模式才放行 `<script>` 与自定义 `onclick`；DOM 后处理只认完整配平的 `vcp-root` 卡，非卡消息逐字节不变 —— 来源：Bot 渲染安全评审。
+
+## For Agents
+动手前读 [testing-guide.md](testing-guide.md) 与 `DESIGN.md`；绝不能手改 `assets/vendor/vcp-engine-v1.js`；判断作用域是否一致一律用 `vcpScopeOk()`，不要另造判定；拿不准引擎/缓存语义就停下升级人类。
+
+## 测试与验证
+见 [testing-guide.md](testing-guide.md)。
