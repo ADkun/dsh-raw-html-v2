@@ -8,7 +8,7 @@ last_reviewed: 2026-12-12
 # dsh-raw-html-v2 测试指南
 
 ## 用例总表
-作用域不变量（I1–I4）穷举，全部落在 `tests/scope-selfcheck.test.mjs`（`node tests/scope-selfcheck.test.mjs`）。
+作用域不变量（I1–I5）：I1–I4 落在 `tests/scope-selfcheck.test.mjs`，I5（memo 键消息级唯一）落在 `tests/settle-cache.test.mjs`。
 
 | 用例ID | 对象 | 断言内容 | 对应不变量 | 载体 |
 |---|---|---|---|---|
@@ -28,6 +28,7 @@ last_reviewed: 2026-12-12
 | T14 | 源码接线 | 定义了 vcpScopeOk | I2 | [机检] |
 | T15 | 源码接线 | memo 命中分支由 vcpScopeOk 守卫 | I3 | [机检] |
 | T16 | 源码接线 | 流式产物失配触发 fullRender 自愈 | I4 | [机检] |
+| S1 | createSettleCache | set/get/drop/clear/size + LRU 逐出 + 消息级键不别名 | I5 | [机检] |
 
 ## 其他回归套件
 | 套件 | 断言对象 | 命令 |
@@ -38,9 +39,10 @@ last_reviewed: 2026-12-12
 | safe-dom-post | Bot DOM 后处理：非卡零改动/卡替换/原子回退、跨节点缝合、B1/B2 误判 0 渲染 | `node tests/safe-dom-post.test.mjs` |
 | scan-blank-skip | `vcp-root` 开标签后换行不被误归 tail | `node tests/scan-blank-skip.test.mjs` |
 | slot-split | 接入层切段函数 splitVcpText/scanVcpDiv/scopePageCss 等 | `node tests/slot-split.test.mjs` |
+| settle-cache | createSettleCache 深 module：存储 / LRU 逐出 / 消息级键不别名 | `node tests/settle-cache.test.mjs` |
 
 ## 迁移矩阵
-本模块核心对象为不可变值对象（作用域卡）与缓存（vcpSettleMemo），无状态机，故无迁移矩阵；其恒真条件由 I1–I4 用例覆盖。
+本模块核心对象为不可变值对象（作用域卡）与缓存（createSettleCache），无状态机，故无迁移矩阵；其恒真条件由 I1–I5 用例覆盖。
 
 ## 消费方契约测试
 - 引擎契约 `window.__vcpStable.render(html, streaming)` 与 `fixBlank` 的语义（流式半截不崩、非流式整串重建）由 engine-smoke 与 scope-selfcheck 的 T8/T9 共同守护；契约变更先跑这两套。

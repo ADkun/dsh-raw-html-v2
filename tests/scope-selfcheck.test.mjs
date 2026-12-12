@@ -201,7 +201,7 @@ ok(/if \(hit && hit\.html === rawHtml && hit\.el !== null && vcpScopeOk\(hit\.el
 ok(/if \(streaming === true && !vcpScopeOk\(el\)\)/.test(client), '流式产物失配触发 fullRender 自愈')
 {
   const iFix = client.indexOf('rawHtml = window.__vcpStable.fixBlank(rawHtml)')
-  const iMemoGet = client.indexOf('vcpSettleMemo.get(memoKey)')
+  const iMemoGet = client.indexOf('settleCache.get(memoKey)')
   ok(iFix >= 0 && iMemoGet >= 0 && iFix < iMemoGet, 'fixBlank 归一在 memo 比对之前（比对与落库同一份串，对抗评审 F3）')
   ok(client.split('rawHtml = window.__vcpStable.fixBlank(rawHtml)').length === 2, 'fixBlank 归一恰好一处（防叠加双重归一）')
 }
