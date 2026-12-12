@@ -35,7 +35,7 @@ last_reviewed: 2026-12-12
   - I5：memo 键必须消息级唯一 —— 键 = `m<scope>:k<seq>`，`scope` 由 `MyAssistantView` 每次挂载自增、挂载内恒定；不同消息不得共享同一缓存条目（消除旧 `k<seq>` 跨消息 aliasing）。载体：`tests/settle-cache.test.mjs`。
 
 ## 对外接口
-浏览器侧暴露 `window.__vcpStable`（引擎句柄）、`window.__dshInput`（交互桥）、`window.__vcpPost`（DOM 后处理）、`window.__vcpTrusted`；Host 侧暴露 `/fonts-v2`、`/vendor-v2` 静态路由与 `/dsh-raw-html-v2` loopback RPC。下载子系统封装为 `createCardDownload()` 工厂（对外仅 `init()`），纯助手 `escapeHtml`/`extractCardTitle` 留在模块级可单测。完整签名以 `lib/client.js` 与 `lib/index.js` 的导出为准，此处只给语义。
+浏览器侧暴露 `window.__vcpStable`（引擎句柄）、`window.__dshInput`（交互桥）、`window.__vcpPost`（DOM 后处理）、`window.__vcpTrusted`；Host 侧暴露 `/fonts-v2`、`/vendor-v2` 静态路由与 `/dsh-raw-html-v2` loopback RPC。下载子系统封装为 `createCardDownload()` 工厂（对外仅 `init()`），纯助手 `escapeHtml`/`extractCardTitle` 留在模块级可单测。Host 侧 style/font 域纯函数经 `styleRepo`、prompt 组装经 `promptBuilder`（`lib/index.js`），`handleInner` 退化为薄路由。完整签名以 `lib/client.js` 与 `lib/index.js` 的导出为准，此处只给语义。
 
 ## 非功能红线
 - [机检] 卡内「容器 id 数字 == `<style>` 作用域 uid 数字」（I1）必须成立 —— 来源：2026-12-12 线上事故「发消息后旧卡退化、刷新才恢复」。流式增量帧错位会把坏帧冻结进 settle 缓存，只有刷新（清缓存 + 单次 fullRender）才恢复。持久退化需「多卡流式且结算时至少一张卡未闭合/pending」——闭合卡结算即被纠正（作用域一致则复用、否则 fullRender），故真机复现须构造该场景（对抗评审 F1）。载体：[testing-guide.md](testing-guide.md) 的 T1–T16。
