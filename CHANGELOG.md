@@ -1,5 +1,15 @@
 # dsh-raw-html-v2 变更日志
 
+## Unreleased（2026-12-13）· 引擎守卫反证护栏固化
+
+### 新增
+
+- **`tests/engine-guard-regression.test.mjs`（7 断言）**：把「v1 引擎 open-tag 状态延续守卫是承重墙」固化为可复用 CI 断言，防止 2026-12-12 的根因修复被悄悄回退。(a) 源码级 revert 检测：真引擎须恰含一处新守卫 `if (!v.startsWith((F.open ? F.open.raw : '') + F.src))`、且不含旧 `F.src !== '' &&` 短路（源码比对剥离空白，良性格式化不误报）；(b) 变异反证：用空白容忍的定位把新守卫还原为旧短路版，在 vm 内跑「双卡交错流式帧」场景（复用 scope-selfcheck [2] 序列），旧引擎重现「容器 id≠style uid」错位（`vcpScopeOk` false，cid=2/suid=3），真引擎保持一致（true）——证明守卫承重、回退即可被测出。自包含，不依赖已删除的 `engine.before.js`，旧引擎由当前源码变异得到。
+
+### 变更
+
+- `docs/testing-guide.md`「其他回归套件」增 `engine-guard-regression` 一行；「人工 review 项」的 open-tag 守卫条目补记该反证护栏，呼应「不再需要上游渠道决策」。
+
 ## Unreleased（2026-12-06）· Bot 模式：空行拆碎的卡自动缝合
 
 ### 修复

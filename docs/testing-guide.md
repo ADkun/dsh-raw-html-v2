@@ -34,6 +34,7 @@ last_reviewed: 2026-12-12
 | 套件 | 断言对象 | 命令 |
 |---|---|---|
 | engine-smoke | v1 引擎半截→闭合流式帧、uid 作用域化、跨帧 ref 复用 | `node tests/engine-smoke.test.mjs` |
+| engine-guard-regression | 引擎 open-tag 守卫承重反证：源码含新守卫/不含旧短路 + 变异回退后重现 uid 错位（vcpScopeOk false） | `node tests/engine-guard-regression.test.mjs` |
 | group-part | assistant-step 分组：groupPart=reasoning/response/缺失三种过滤与 running 跟随 | `node tests/group-part.test.mjs` |
 | rpc-fallback | Host RPC 兜底：探测三态、wire 信封、状态码、来源校验 | `node tests/rpc-fallback.test.mjs` |
 | safe-dom-post | Bot DOM 后处理：非卡零改动/卡替换/原子回退、跨节点缝合、B1/B2 误判 0 渲染 | `node tests/safe-dom-post.test.mjs` |
@@ -54,6 +55,6 @@ last_reviewed: 2026-12-12
 - DSH 槽 `assistant-step` 的 `props.groupPart` 契约由 group-part 守护；契约变更先跑 group-part。
 
 ## 人工 review 项
-- [机检]（2026-12-12 已解决）上游 v1 引擎 open-tag 守卫已源码修复（引擎归本仓维护后）：`F.src` 为空时也做前缀比对、失配即 fullRender，跨消息流式帧不再 uid 错位；由 `tests/engine-smoke.test.mjs` 与 `tests/scope-selfcheck.test.mjs` T8/T13 守护，不再需要上游渠道决策。
+- [机检]（2026-12-12 已解决）上游 v1 引擎 open-tag 守卫已源码修复（引擎归本仓维护后）：`F.src` 为空时也做前缀比对、失配即 fullRender，跨消息流式帧不再 uid 错位；由 `tests/engine-smoke.test.mjs` 与 `tests/scope-selfcheck.test.mjs` T8/T13 守护；`tests/engine-guard-regression.test.mjs` 进一步固化反证护栏（源码级 revert 检测 + 变异回退重现错位），防止守卫被悄悄回退。不再需要上游渠道决策。
 - [人] 真机持久退化复现：构造「一回合输出两张卡并被中断/末卡未闭合」后发下一条消息，旧卡保持样式即通过（闭合卡结算即被 fullRender 纠正，不能用于复现持久症状）。决策人：仓库 owner。
 - [人] 美学系统查看器（createAestheticViewer）：无单测，改内部逻辑须真机 open 查看器确认渲染（本次已真机验证 open 后渲染 ~494 节点）。决策人：仓库 owner。
