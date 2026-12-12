@@ -40,6 +40,7 @@ last_reviewed: 2026-12-12
 | scan-blank-skip | `vcp-root` 开标签后换行不被误归 tail | `node tests/scan-blank-skip.test.mjs` |
 | slot-split | 接入层切段函数 splitVcpText/scanVcpDiv/scopePageCss 等 | `node tests/slot-split.test.mjs` |
 | settle-cache | createSettleCache 深 module：存储 / LRU 逐出 / 消息级键不别名 | `node tests/settle-cache.test.mjs` |
+| engine-adapter | vcpEngine adapter：ready/render/fixBlank/healFonts/processMath/renderMermaid/warmup 转发 | `node tests/engine-adapter.test.mjs` |
 
 ## 迁移矩阵
 本模块核心对象为不可变值对象（作用域卡）与缓存（createSettleCache），无状态机，故无迁移矩阵；其恒真条件由 I1–I5 用例覆盖。

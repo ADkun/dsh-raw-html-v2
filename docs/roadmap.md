@@ -16,7 +16,6 @@ last_reviewed: 2026-12-12
 | 目标 | 验收判据 | 状态 | 关联 |
 |---|---|---|---|
 | 补真实 vcpEngineRender 集成断言 | 改真实 memo/heal 逻辑（保留源码正则）后测试仍能变红；现 [3][4][5] 为结构镜像 makeRenderer，仅 [6] 源码正则绑真实代码（对抗评审 F2） | approved | [testing-guide.md](testing-guide.md) |
-| 深化·候选1 引擎 adapter（封 __vcpStable 5 处魔法串泄漏） | 对外只留语义 interface renderCard/healFonts/processMath/renderMermaid/warmup；源码不再出现裸 __vcpStable/_test/__vcpMath；有 stub 单测 | approved | [design.md](design.md) |
 | 深化·候选2 cardShape 深 module（合并 7 处卡片形状判定、去重 asCardHtml/onlyCardTail 正则） | 切段与 DOM 后处理共用同一谓词 interface；删重复正则；有单测 | approved | [design.md](design.md) |
 
 ## 待决策
