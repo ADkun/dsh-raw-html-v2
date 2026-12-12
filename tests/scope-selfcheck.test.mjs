@@ -117,7 +117,7 @@ ok(vcpScopeOk(h('div', { id: 'vcp-msg-2' }, h('section', {}, h('style', null, '#
 ok(vcpScopeOk(h('div', { id: 'vcp-msg-2' }, h('style', { dangerouslySetInnerHTML: { __html: '#vcp-msg-7{x}' } }))) === false, 'dangerouslySetInnerHTML 样式失配 → false')
 ok(vcpScopeOk(null) === true, 'null → 一致(true)')
 
-console.log('[2] 真实引擎：复现流式失配 + fullRender 自愈')
+console.log('[2] 真实引擎：跨消息流式帧作用域一致（引擎守卫修复后）+ fullRender 自愈')
 const X = '<div id="vcp-root"><style>#vcp-root .art{font-family:serif;font-size:40px}#vcp-root{background:#0a2540;color:#fff;padding:20px}</style><div class="art">标题X</div><p>正文X</p></div>'
 const Y = '<div id="vcp-root"><style>#vcp-root .h{color:red}#vcp-root{background:#210;padding:10px}</style><div class="h">卡片Y</div></div>'
 const fr = (s, n) => s.slice(0, Math.min(s.length, n))
@@ -128,8 +128,10 @@ const fr = (s, n) => s.slice(0, Math.min(s.length, n))
   st.render(fr(Y, 40), true)          // 外来卡 Y 搅动引擎状态
   const eDesync = st.render(fr(X, 55), true) // X 次帧：期望失配
   const sc = scopeOf(eDesync)
-  ok(vcpScopeOk(eDesync) === false && sc.cid && sc.suid && sc.cid !== sc.suid,
-    '引擎流式帧失配被 vcpScopeOk 判否（cid=' + sc.cid + ' suid=' + sc.suid + '）')
+  // 2026-12-12 引擎守卫修复后：跨消息交错流式帧不再产生「容器 id≠style uid」错位。
+  // 原断言（判否）锁定的是修复前的 bug；现断言引擎产出作用域一致（不再错位）。
+  ok(vcpScopeOk(eDesync) === true,
+    '引擎修复后跨消息流式帧作用域一致（cid=' + sc.cid + ' suid=' + sc.suid + '）')
   const healed = st.render(X, false)  // 非流式整串 fullRender
   const hs = scopeOf(healed)
   ok(vcpScopeOk(healed) === true && hs.cid === hs.suid,
@@ -187,12 +189,14 @@ console.log('[4] 仅 memo 守卫（无 heal）：坏帧在 settle 被拒并纠�
   ok(vcpScopeOk(s.el) === true, 'memo 命中失配 → 丢弃并重渲为一致')
 }
 
-console.log('[5] 阴性对照（原始逻辑：无 heal 无守卫）：复现退化为失配')
+console.log('[5] 阴性对照（原始逻辑：无 heal 无守卫）——引擎修复后即使不加客户端补丁也不再退化')
 {
   const r = makeRenderer(loadEngine(), false, false)
   churn(r)
   const s = r(partial, false, 'k0')
-  ok(vcpScopeOk(s.el) === false, '原始逻辑 settle 复用了坏帧 → 失配（正是本次修复的 bug）')
+  // 2026-12-12 引擎守卫源码修复后：坏帧在引擎层已不再产生，故即便还原到原始 client
+  // 逻辑（无 memo 守卫、无 heal）也保持作用域一致 —— 证明根因已在引擎根治、客户端补丁降为纵深防御。
+  ok(vcpScopeOk(s.el) === true, '引擎修复后原始逻辑亦不退化 → 一致(true)：根因已在引擎根治')
 }
 
 console.log('[6] 源码接线：确认修复三段均已落到 client.js')

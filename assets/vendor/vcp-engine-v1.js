@@ -1131,7 +1131,11 @@
     if (F.c.has(key)) { F.hits++; return F.c.get(key) }
 
     // 状态延续检查：前缀失配（回退 / 多消息切换 / 容器样式重写）→ 重置后全量
-    if (F.src !== '' && !v.startsWith((F.open ? F.open.raw : '') + F.src)) {
+    // 2026-12-12 根因修复（v2 维护者确认引擎在本仓可改）：去掉 F.src!=='' 短路。
+    // 旧逻辑在 F.src 为空（尚无累计内层源，如首个 open 帧/回退后）时完全跳过本检查 →
+    // 复用上一帧/上一消息残留的 stale F.open → 容器 id 与卡内 style 作用域 uid 错位
+    // （发消息后旧卡退化）。空 F.src 时 F.open.raw 仍在，仍须做前缀比对：不匹配即 fullRender 重置。
+    if (!v.startsWith((F.open ? F.open.raw : '') + F.src)) {
       return fullRender(v, streaming)
     }
 

@@ -7,7 +7,7 @@
 
 # dsh-raw-html-v2 — 治理域入口
 
-VCP 视觉通感协议插件 v2：把 AI 正文里的裸 `<div id="vcp-root">` HTML 渲染成按消息作用域化的视觉卡片（复用 vendored v1 引擎），并提供协议注入与字体/资源服务。本文件只放入口与红线；真相见下列文档。
+VCP 视觉通感协议插件 v2：把 AI 正文里的裸 `<div id="vcp-root">` HTML 渲染成按消息作用域化的视觉卡片（复用 v1 引擎，已迁入本仓维护），并提供协议注入与字体/资源服务。本文件只放入口与红线；真相见下列文档。
 
 ## 命令
 ```sh
@@ -19,7 +19,7 @@ node tools/check-docs.mjs .                    # 文档机检（存量 ABSPATH �
 
 ## 关键红线
 1. 卡内「容器 id 数字必须等于 `<style>` 作用域 uid 数字」，一律先用 `vcpScopeOk()` 判定 —— 来源：2026-12-12 线上「发消息后旧卡退化、刷新才恢复」事故。
-2. 禁止手改 `assets/vendor/vcp-engine-v1.js`（vendored 第三方引擎）；引擎层修正是 [docs/roadmap.md](docs/roadmap.md) 待决策项。
+2. `assets/vendor/vcp-engine-v1.js` 系原作者 `dsh-raw-html-v1` 停更后迁入本仓、归本仓维护，可改；但改后必须 `node tests/engine-smoke.test.mjs` 全绿 + 真机（出卡会话）不回归。2026-12-12 已源码修复 open-tag 状态延续守卫。
 3. 改 `lib/client.js` 必须 `node --check` 通过 —— 语法错误会使 slot 崩溃、整条消息退回源码。
 4. 文档引用一律用「文件 + 符号名」作锚，禁止写行号 —— 行号是派生坐标，一改就静默指错。
 

@@ -19,12 +19,12 @@ last_reviewed: 2026-12-12
 | T5 | vcpScopeOk | 深层嵌套样式失配 → false | I1 | [机检] |
 | T6 | vcpScopeOk | dangerouslySetInnerHTML 样式失配 → false | I1 | [机检] |
 | T7 | vcpScopeOk | null → 一致(true) | I1 | [机检] |
-| T8 | v1 引擎 | 流式帧失配被 vcpScopeOk 判否（真实引擎复现 cid≠suid） | I1 | [机检] |
+| T8 | v1 引擎 | 跨消息交错流式帧作用域一致（引擎守卫修复后 cid 与 style uid 同源，不再错位） | I1 | [机检] |
 | T9 | v1 引擎 | 非流式整串 fullRender 自愈产物一致（cid=suid） | I1 | [机检] |
 | T10 | 修复管线 | guard+heal：settle 帧一致 | I3,I4 | [机检] |
 | T11 | 修复管线 | 多次重渲（发消息/切会话）保持一致 | I3,I4 | [机检] |
 | T12 | memo 守卫 | 仅守卫（无 heal）时坏帧在 settle 被拒并纠正 | I3 | [机检] |
-| T13 | 阴性对照 | 原始逻辑（无守卫无 heal）settle 复用坏帧 → 失配（锁定本次 bug） | I3 | [机检] |
+| T13 | 阴性对照 | 引擎修复后即便原始逻辑（无守卫无 heal）也不再产生坏帧 → 一致(true)，证明根因已引擎根治 | I3 | [机检] |
 | T14 | 源码接线 | 定义了 vcpScopeOk | I2 | [机检] |
 | T15 | 源码接线 | memo 命中分支由 vcpScopeOk 守卫 | I3 | [机检] |
 | T16 | 源码接线 | 流式产物失配触发 fullRender 自愈 | I4 | [机检] |
@@ -54,6 +54,6 @@ last_reviewed: 2026-12-12
 - DSH 槽 `assistant-step` 的 `props.groupPart` 契约由 group-part 守护；契约变更先跑 group-part。
 
 ## 人工 review 项
-- [人] 上游 v1 引擎 open-tag 复用守卫：待 [roadmap.md](roadmap.md)「待决策」拍板后决定是否引擎层修正。判据：明确上游渠道后引擎层复现不再错位，或明确不修（客户端 vcpScopeOk 自检已兜底）。决策人：仓库 owner。登记于 `docs-work/pending.md`。
+- [机检]（2026-12-12 已解决）上游 v1 引擎 open-tag 守卫已源码修复（引擎归本仓维护后）：`F.src` 为空时也做前缀比对、失配即 fullRender，跨消息流式帧不再 uid 错位；由 `tests/engine-smoke.test.mjs` 与 `tests/scope-selfcheck.test.mjs` T8/T13 守护，不再需要上游渠道决策。
 - [人] 真机持久退化复现：构造「一回合输出两张卡并被中断/末卡未闭合」后发下一条消息，旧卡保持样式即通过（闭合卡结算即被 fullRender 纠正，不能用于复现持久症状）。决策人：仓库 owner。
 - [人] 美学系统查看器（createAestheticViewer）：无单测，改内部逻辑须真机 open 查看器确认渲染（本次已真机验证 open 后渲染 ~494 节点）。决策人：仓库 owner。

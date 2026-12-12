@@ -7,11 +7,11 @@ last_reviewed: 2026-12-12
 
 # dsh-raw-html-v2 插件设计
 
-把 AI 正文里的裸 `<div id="vcp-root">` HTML 渲染成「按消息作用域化」的视觉卡片：复用 vendored v1 渲染引擎，配合 Host 侧协议注入与字体/资源服务。本文件只写当前真相与不变量；未来意图见 [roadmap.md](roadmap.md)，用例与判据见 [testing-guide.md](testing-guide.md)。
+把 AI 正文里的裸 `<div id="vcp-root">` HTML 渲染成「按消息作用域化」的视觉卡片：复用 v1 渲染引擎（原作者 `dsh-raw-html-v1` 停更后迁入本仓、由本仓维护），配合 Host 侧协议注入与字体/资源服务。本文件只写当前真相与不变量；未来意图见 [roadmap.md](roadmap.md)，用例与判据见 [testing-guide.md](testing-guide.md)。
 
 ## 职责与边界
 负责：正文裸 HTML → 卡片（切段、作用域化、流式/终态渲染、字体锁、防闪复用、IO 热窗性能）；Host 侧 VCP 协议提示词注入、`/fonts-v2` 与 `/vendor-v2` 静态资源、loopback RPC 开关。
-不负责：不解析模型语义、不生成卡内容（内容由模型按协议输出）；不改写 vendored v1 引擎内部状态机（见 [roadmap.md](roadmap.md) 待决策）；不做消息数据持久化。
+不负责：不解析模型语义、不生成卡内容（内容由模型按协议输出）；不改写引擎对外契约 `window.__vcpStable` 的签名（引擎内部实现可在本仓修改，但改后须跑 `engine-smoke` + 真机回归，见非功能红线）；不做消息数据持久化。
 
 ## 依赖关系
 - 依赖：v1 渲染引擎 `assets/vendor/vcp-engine-v1.js`；浏览器侧统一经 `vcpEngine` adapter 访问（adapter 内部转 `window.__vcpStable.render(html, streaming)` / `fixBlank` / `_test` 与 `__vcpMath`），并注入 `vc` / `hp` React 适配层；Host 服务 `settings` / `systemPrompt` / `webServer`。
@@ -21,7 +21,7 @@ last_reviewed: 2026-12-12
 ## 核心数据模型
 
 ### 作用域卡（不可变值对象）
-一张合法卡 = 引擎一次非流式整串 `render`（fullRender）产物：根容器 `id="vcp-msg-N"` 与卡内 `<style>` 里的 `#vcp-msg-N` 同源、数字必须相等（见 I1）。这是值对象的定义与判据——流式增量帧可能违反（跨帧复用旧 open 状态，容器沿用旧帧 uid、style 获当前帧 uid），须由 `vcpScopeOk()` 检出并整串 fullRender 重建纠正。
+一张合法卡 = 引擎一次非流式整串 `render`（fullRender）产物：根容器 `id="vcp-msg-N"` 与卡内 `<style>` 里的 `#vcp-msg-N` 同源、数字必须相等（见 I1）。这是值对象的定义与判据——流式增量帧可能违反（跨帧复用旧 open 状态，容器沿用旧帧 uid、style 获当前帧 uid），须由 `vcpScopeOk()` 检出并整串 fullRender 重建纠正。（2026-12-12：引擎 open-tag 状态延续守卫已源码修复——`F.src` 为空时也做前缀比对、失配即 fullRender，堵住跨消息复用 stale `F.open`；`vcpScopeOk` 保留为纵深防御，覆盖 settle 缓存等残余成因。）
 - 属性：容器 id 的数字 `N`；`<style>` 作用域选择器的数字 `M`。
 - 不变量：
   - I1：一张卡内 `N` 必须等于 `M`；容器或样式其一不存在时视为一致（无 CSS 卡 / 整页程序页）。
@@ -39,7 +39,7 @@ last_reviewed: 2026-12-12
 
 ## 非功能红线
 - [机检] 卡内「容器 id 数字 == `<style>` 作用域 uid 数字」（I1）必须成立 —— 来源：2026-12-12 线上事故「发消息后旧卡退化、刷新才恢复」。流式增量帧错位会把坏帧冻结进 settle 缓存，只有刷新（清缓存 + 单次 fullRender）才恢复。持久退化需「多卡流式且结算时至少一张卡未闭合/pending」——闭合卡结算即被纠正（作用域一致则复用、否则 fullRender），故真机复现须构造该场景（对抗评审 F1）。载体：[testing-guide.md](testing-guide.md) 的 T1–T16。
-- [评] 禁止手改 vendored v1 引擎内部状态机 —— 来源：评审决定（第三方引擎，手改随上游更新复发且不可维护；引擎层 guard 修正在 roadmap 待决策）。客户端自检对成因鲁棒，不依赖引擎内部实现。
+- [机检] 改 `assets/vendor/vcp-engine-v1.js` 后必须 `node tests/engine-smoke.test.mjs` 全绿且真机（127.0.0.1:3080 出卡会话）不回归 —— 来源：2026-12-12 确认引擎系原作者 `dsh-raw-html-v1` 停更后迁入本仓、归本仓维护、可改（推翻旧「禁止手改 vendored」红线）；改前先读 `window.__vcpStable` 契约。载体：`tests/engine-smoke.test.mjs` + `tests/scope-selfcheck.test.mjs` [2]。
 - [机检] 业务代码一律经 `vcpEngine` adapter 访问引擎（禁止直接使用 `window.__vcpStable` / `_test` / `__vcpMath`）—— 来源：2026-12-12 深化·候选1（封 5 处魔法串泄漏）。载体：`tests/engine-adapter.test.mjs`。
 - [机检] 卡片文本形态谓词单一来源 `cardShape`（`vcpCardTailOnly` / `vcpCardOpenAtStart` / `vcpSpanHasElementTag`），切段与 DOM 后处理共用，禁各自重写正则 —— 来源：2026-12-12 深化·候选2。载体：`tests/card-shape.test.mjs`。
 - [机检] 两条渲染路径（React slot / DOM 后处理）统一经 `cardRenderer.{render,heal}`，善后（style touch + processMath + healFonts）在 implementation 内 —— 来源：2026-12-12 深化·候选4。载体：`tests/card-renderer.test.mjs`。
@@ -50,7 +50,7 @@ last_reviewed: 2026-12-12
 - [评] 数据安全：可信模式才放行 `<script>` 与自定义 `onclick`；DOM 后处理只认完整配平的 `vcp-root` 卡，非卡消息逐字节不变 —— 来源：Bot 渲染安全评审。
 
 ## For Agents
-动手前读 [testing-guide.md](testing-guide.md) 与 `DESIGN.md`；绝不能手改 `assets/vendor/vcp-engine-v1.js`；判断作用域是否一致一律用 `vcpScopeOk()`，不要另造判定；拿不准引擎/缓存语义就停下升级人类。
+动手前读 [testing-guide.md](testing-guide.md) 与 `DESIGN.md`；改 `assets/vendor/vcp-engine-v1.js` 前先读 `window.__vcpStable` 契约，改后必须跑 `engine-smoke` + 真机回归（引擎已归本仓维护，不再有「禁止手改」限制）；判断作用域是否一致一律用 `vcpScopeOk()`，不要另造判定；拿不准引擎/缓存语义就停下升级人类。
 
 ## 测试与验证
 见 [testing-guide.md](testing-guide.md)。
