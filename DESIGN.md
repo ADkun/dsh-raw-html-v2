@@ -179,7 +179,7 @@ maid-atelier 皮肤注入带 `!important` 的全局字体覆盖（特异性 (0,2
 
 ## 8. 附录 B · 引擎/渲染层已知边界（开发排查 · 模型不读）
 
-- 引擎文件（`assets/vendor/vcp-engine-v1.js`）由前端运行时 XHR 加载——改动后**刷新页面即生效**；`lib/client.js` 打包进 web bundle——改动需重启 dsh web。
+- 引擎文件（`assets/vendor/vcp-engine-v1.js`）由前端运行时 XHR 加载——改动后**刷新页面即生效**（该 JS 自 2026-12-12 起以 `no-store` 下发，浏览器不再缓存旧引擎；此前 `max-age=86400` 会让普通刷新在 24h 内仍命中旧版）；`lib/client.js` 与 `lib/index.js` 打包进 web bundle / 宿主侧——改动需重启 dsh web。
 - settle 复用缓存（`vcpSettleMemo`）保证「无感固化」；F8/F8b 自检检出异常时自动清缓存强制全量重渲（console 警告为正常自愈信号）。
 - 同屏多条消息各自作用域化（`vcp-msg-N`）；同名全局函数以 `closest('[id^="vcp-msg-"]')` 隔离可安全同名。
 

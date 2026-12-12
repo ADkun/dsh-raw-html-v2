@@ -2,7 +2,7 @@
 
 > 让 AI 在 DeepSeek Harness 对话正文中直接输出裸 HTML，渲染成视觉卡片（卡片 / KaTeX 公式 / Mermaid 图表 / SVG / 内置字体），
 > **零 bundle 补丁**——前端以官方 `conversation.chat.node` 槽位的 `assistant-step` 替换渲染器接入，
-> **渲染逻辑复用 v1 渲染引擎**（`assets/vendor/vcp-engine-v1.js` = v1 patch/v6-inject.js 原样复制），
+> **渲染逻辑复用 v1 渲染引擎**（`assets/vendor/vcp-engine-v1.js`（源出 dsh-raw-html-v1 的 patch/v6-inject.js，已迁入本仓维护）），
 > 流式 / 字体锁权 / 作用域化 / KaTeX·Mermaid / 自愈层零重写，兼容 rc 与 alpha 全版本线。
 
 ## 效果预览
@@ -30,7 +30,7 @@ dsh-raw-html v1 依赖「前端 bundle 补丁」注入渲染能力（改 `case"h
 
 | 维度 | v1（dsh-raw-html） | v2（本包） |
 |---|---|---|
-| 渲染引擎 | patch/v6-inject.js（bundle 内联注入） | **同一引擎原样复制**为 assets/vendor/vcp-engine-v1.js，client 经 new Function 注入 vc/hp/f 加载 |
+| 渲染引擎 | patch/v6-inject.js（bundle 内联注入） | **同源引擎迁入本仓维护**为 assets/vendor/vcp-engine-v1.js（已含本地修复），client 经 new Function 注入 vc/hp/f 加载 |
 | 接入点 | bundle 补丁 `case"html"` | 官方 Slot：`conversation.chat.node` / `assistant-step` 替换渲染器（priority:-10 shadow 官方 AssistantNodeView） |
 | 前端更新影响 | 每个版本都要适配补丁 | 完全免疫 |
 | 模型输出方式 | 正文直接裸 HTML | 同 v1：正文直接输出 `<div id="vcp-root">`（协议未变） |
@@ -96,7 +96,7 @@ dsh plugin --profile web add <npm 包名或 owner/repo>
 ```
 lib/index.js       Host 端：systemPrompt 协议注入 + 字体/vendor 服务 + loopback RPC
 lib/client.js      浏览器端：开关按钮 + input() 桥 + 可信模式 + assistant-step 接入（切段后喂 v1 引擎）
-assets/vendor/vcp-engine-v1.js   v1 渲染引擎原样复制（流式/字体锁权/KaTeX·Mermaid/自愈层）
+assets/vendor/vcp-engine-v1.js   v1 渲染引擎（迁入本仓维护；流式/字体锁权/KaTeX·Mermaid/自愈层）
 assets/            内置精选字体 + KaTeX/Mermaid 前端资源（随插件分发，离线可用）
 styles/            美学风格知识库（RAG 化，agent 检索后按风格输出）
 tests/             接入层切段测试（slot-split）+ 引擎复用链路测试（engine-smoke）
@@ -112,5 +112,5 @@ DESIGN.md          完整设计规范（字体/中文排版/安全铁律/文档�
 
 ## 许可证
 
-MIT（含 `assets/vendor/vcp-engine-v1.js`——本仓库姊妹项目 dsh-raw-html 的渲染引擎，原样复制复用）。
+MIT（含 `assets/vendor/vcp-engine-v1.js`——本仓库姊妹项目 dsh-raw-html / dsh-raw-html-v1 的渲染引擎，已迁入本仓维护并含本地修复）。
 内置字体为开源授权（OFL 等）+ 作者自备字库子集（授权由作者确认），分发时请核对 `assets/fonts` 内各字体授权。
