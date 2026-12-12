@@ -56,3 +56,4 @@ last_reviewed: 2026-12-12
 ## 人工 review 项
 - [人] 上游 v1 引擎 open-tag 复用守卫：待 [roadmap.md](roadmap.md)「待决策」拍板后决定是否引擎层修正。判据：明确上游渠道后引擎层复现不再错位，或明确不修（客户端 vcpScopeOk 自检已兜底）。决策人：仓库 owner。登记于 `docs-work/pending.md`。
 - [人] 真机持久退化复现：构造「一回合输出两张卡并被中断/末卡未闭合」后发下一条消息，旧卡保持样式即通过（闭合卡结算即被 fullRender 纠正，不能用于复现持久症状）。决策人：仓库 owner。
+- [人] 美学系统查看器（createAestheticViewer）：无单测，改内部逻辑须真机 open 查看器确认渲染（本次已真机验证 open 后渲染 ~494 节点）。决策人：仓库 owner。
