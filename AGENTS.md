@@ -38,3 +38,5 @@ node tools/check-docs.mjs .                    # 文档机检（存量 ABSPATH �
 3. [docs/roadmap.md](docs/roadmap.md) —— 未来意图：已定待做/待决策/明确不做。
 
 **能力的边界**：机检证明不了文档与代码语义一致；每条红线须能追到对应测试或评审。
+
+> 工作记录（认知 / 发现 / 开放问题）在 `.agents/AGENTS.md`，一行一主题。
