@@ -1,5 +1,29 @@
 # dsh-raw-html-v2 变更日志
 
+## Unreleased（2026-12-20）· 卡片内代码高亮
+
+### 新增
+
+- **卡内 <pre><code class="language-x"> 语法上色（`lib/client.js`：`vcpCodeCtxFor` / `vcpCodeTokenize` / `vcpCodeThemeOf`）**：用户只看卡片，而卡片里手写的代码块此前是单色。现在在 `vc` 把卡片 DOM 转 React 时，遇到「pre > code 且无既有元素」的块，把文本切成 token span——卡片自己的底色、圆角、语言标签、留白全部保留，只把字符染色。
+- **token 用自定义标签 `<vcp-tk>` 输出**（不用 `span`）：卡片里 `#vcp-root span{…}` 这类芯片样式很常见，标签名一撞就会把 token 套成圆角块。
+- **保守分词（8 个语言族）**：js/ts、c/cpp、c#/java、go/rust、python、bash、sql、yaml、json，只染六类 token（注释/字符串/数字/关键字/类型/预处理指令），其余保持模型字色；未闭合字符串、模板串、&lt; 实体、空串均不抛错（异常一律退回纯文本）。
+- **明暗两套配色在挂载后按真实底色下发**：token 的 color 一律是 `var(--vcp-tk-*)`，由 `vcpHealCardCode`（挂在 `vcpHealCardRoot`）在真实 DOM 上把各层背景色按 alpha 合成到不透明，再选亮/暗调色板写回该 `code`；判不出底色就撤变量、token 继承字色（宁可单色，绝不反向）。两套配色在 #0d1117/#161b22 与 #ffffff/#f6f8fa 上对比度 ≥ 4.5（机检）。
+- **协议补一条**（`lib/index.js` `buildStructuralText`）：卡内代码块必须带语言类名，渲染层据此上色；漏标保持单色（明显 JSON 例外）。
+
+### 决策
+
+- **不接宿主 Shiki**：`@deepseek-ai/dsh-client-ui-primitives` 只导出 `useCodeHighlighter`（React hook），无字符串接口；官方 `CodeBlock` 塞进卡片会整块覆盖模型设计（灰底 + 顶栏），与「容器内同一明度域」红线冲突。取舍与边界见 `docs/design.md`。
+- **正文围栏不动**：用户不看卡片外文字，改它只增风险；自绘 `VcpCodeBlock` 保留为兜底。
+
+### 测试
+
+- `tests/code-highlight.test.mjs`（80 断言）：token 分类、四种底色的对比度、四条触发条件、实体还原、挂载后真底色的下发（含 `<style>` 底色 / 半透明叠色 / 判不出撤变量）、源码接线。
+- **热窗升级后重跑 heal（2026-12-20 用户复现后修）**：`vcpHealCardRoot` 的 useEffect 依赖原为 `[streaming]`——历史消息挂载先以 VcpLite 占位（无卡 DOM），IO 命中 setHot(true) 升成真卡后 effect 不再跑 → `--vcp-tk-*` 变量没写 → token 继承字色仍是单色（刷新/重启都无效）。依赖改 `[streaming, hot]`，真机滚动到卡即上色。`tests/code-highlight.test.mjs` 加源码断言。
+- 对抗评审修回（P1/P2）：初版在挂载前按内联色判明暗，遇到「底色写进 `<style>`」的卡会把暗色板落到浅底上（实测 1.4:1）；改为挂载后按合成底色下发 + 判不出即回落单色。
+- `tests/code-highlight-render.test.mjs`（12 断言）：真实 `vc` 通道端到端——code 内出现带 color 的 span、pre 样式保留、无语言/模型自有 span 保持文本。
+- 全仓回归 16 套全绿；`node --check lib/client.js` 通过；引擎未改（`engine-smoke` 照旧全绿）。
+
+
 ## Unreleased（2026-12-13）· 引擎守卫反证护栏固化
 
 ### 新增

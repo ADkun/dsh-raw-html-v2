@@ -2,7 +2,7 @@
 title: dsh-raw-html-v2 测试指南
 owner: dsh-plugins
 status: current
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-20
 ---
 
 # dsh-raw-html-v2 测试指南
@@ -45,6 +45,8 @@ last_reviewed: 2026-12-12
 | card-shape | cardShape 单一来源谓词：tailOnly/openAtStart/hasElementTag + asCardHtml 复用 + 去重接线 | `node tests/card-shape.test.mjs` |
 | card-renderer | cardRenderer 统一渲染/善后：heal 触发 style touch + processMath + healFonts；两条路径同走 | `node tests/card-renderer.test.mjs` |
 | download-helpers | 下载子系统 createCardDownload 工厂：escapeHtml/extractCardTitle + 工厂接线 | `node tests/download-helpers.test.mjs` |
+| code-highlight | 分词器六类 token、两套配色在 4 种底色上对比度 ≥4.5、四条触发条件、实体还原、挂载后按真实合成底色下发（含 `<style>` 底色 / 半透明叠色 / 判不出撤变量）、源码接线 | `node tests/code-highlight.test.mjs` |
+| code-highlight-render | 真实 vc 通道：token 走 `var(--vcp-tk-*)`、`data-vcp-tk` 标记、pre 样式保留、无语言与模型自有 span 保持文本 | `node tests/code-highlight-render.test.mjs` |
 | index-style-repo | styleRepo 纯函数：parseFontCats/parseStyleMeta/parseFontAliasMap/buildStyleMd | `node tests/index-style-repo.test.mjs` |
 
 ## 迁移矩阵

@@ -2,7 +2,7 @@
 title: dsh-raw-html-v2 插件设计
 owner: dsh-plugins
 status: current
-last_reviewed: 2026-12-12
+last_reviewed: 2026-12-20
 ---
 
 # dsh-raw-html-v2 插件设计
@@ -34,6 +34,14 @@ last_reviewed: 2026-12-12
   - I4：流式帧渲染出的元素若 `vcpScopeOk(el)` 为假（作用域错位），必须丢弃增量产物、改用非流式整串 `fullRender` 重建，并记录重建元素。
   - I5：memo 键必须消息级唯一 —— 键 = `m<scope>:k<seq>`，`scope` 由 `MyAssistantView` 每次挂载自增、挂载内恒定；不同消息不得共享同一缓存条目（消除旧 `k<seq>` 跨消息 aliasing）。载体：`tests/settle-cache.test.mjs`。
 
+卡内 <pre><code class="language-x"> 的文本在 `vc` 通道被切成 token 元素（`<vcp-tk>`——用自定义标签而不是 `span`，避开卡片里常见的 `#vcp-root span{…}` 芯片样式把 token 套成圆角块），卡片自己的底色/圆角/语言标签/留白一律不动。四条触发条件同时成立才染：① 结构是 `pre > code`（code 是 pre 的唯一元素子节点）；② code 内没有既有元素（模型自己写了 `span` 的块一律不碰）；③ 有语言类名（`language-x` / `lang-x` / `data-lang`），没有则只对「明显是 JSON」的块兜底；④ 文本长度 ≤ `VCP_CODE_MAX`（20000 字符）。只染六类 token：注释 / 字符串 / 数字 / 关键字 / 类型 / 预处理指令，其余保持模型给的字色。
+
+明暗判定在**挂载后**做：token 的 `color` 一律写成 `var(--vcp-tk-*)`，由 `vcpHealCardCode`（挂在 `vcpHealCardRoot` 内，React slot 与 DOM 后处理两条路径共用）在真实 DOM 上把从 `code` 向上各层的 `background-color` 按 alpha 合成到不透明，用最终底色的亮度选「亮/暗」两套配色，再把 7 个变量写到该 `code` 元素上。**为什么必须等到挂载后**：协议允许把长样式写进 `<style>`（`#vcp-root pre{background:…}`），挂载前的 DOM 读不到层叠结果；按内联色判会判反——深卡 + 浅代码块会让暗色板落在浅底上（实测对比度 1.4:1，2026-12-20 对抗评审 P1）。**兜底**：判不出底色（全透明）就不下发变量，token 继承模型字色——宁可单色，绝不反向。
+
+两套配色（GitHub Dark/Light 系）在 #0d1117 / #161b22（暗）与 #ffffff / #f6f8fa（亮）上对比度 ≥ 4.5，由 `tests/code-highlight.test.mjs` 机检；其他中间底色不作承诺。
+
+**为什么不自造一套 Shiki 调用**：`@deepseek-ai/dsh-client-ui-primitives` 只导出 `useCodeHighlighter`（React hook），没有字符串接口；把官方 `CodeBlock` 塞进卡片会整块覆盖模型的设计（灰底 + 顶栏），与「容器内同一明度域」的红线冲突——来源：2026-12-20 设计访谈（用户只看卡片，Q8 选「保留卡片设计、只上色」）。**边界**：正文围栏与自绘 `VcpCodeBlock` 完全不受影响；分词器不追语法精度，只染保守子集。
+
 ## 对外接口
 浏览器侧暴露 `window.__vcpStable`（引擎句柄）、`window.__dshInput`（交互桥）、`window.__vcpPost`（DOM 后处理）、`window.__vcpTrusted`；Host 侧暴露 `/fonts-v2`、`/vendor-v2` 静态路由与 `/dsh-raw-html-v2` loopback RPC。下载子系统封装为 `createCardDownload()` 工厂（对外仅 `init()`），纯助手 `escapeHtml`/`extractCardTitle` 留在模块级可单测。Host 侧 style/font 域纯函数经 `styleRepo`、prompt 组装经 `promptBuilder`（`lib/index.js`），`handleInner` 退化为薄路由。美学系统查看器封装为 `createAestheticViewer()` 工厂（对外 `open()`）；右下角胶囊 dock 与设置面板 `refreshButton`/`onChange` 共享 `HALF_*`/`TRUST_*` 样式常量，暂留顶层。完整签名以 `lib/client.js` 与 `lib/index.js` 的导出为准，此处只给语义。
 
@@ -43,6 +51,7 @@ last_reviewed: 2026-12-12
 - [机检] 业务代码一律经 `vcpEngine` adapter 访问引擎（禁止直接使用 `window.__vcpStable` / `_test` / `__vcpMath`）—— 来源：2026-12-12 深化·候选1（封 5 处魔法串泄漏）。载体：`tests/engine-adapter.test.mjs`。
 - [机检] 卡片文本形态谓词单一来源 `cardShape`（`vcpCardTailOnly` / `vcpCardOpenAtStart` / `vcpSpanHasElementTag`），切段与 DOM 后处理共用，禁各自重写正则 —— 来源：2026-12-12 深化·候选2。载体：`tests/card-shape.test.mjs`。
 - [机检] 两条渲染路径（React slot / DOM 后处理）统一经 `cardRenderer.{render,heal}`，善后（style touch + processMath + healFonts）在 implementation 内 —— 来源：2026-12-12 深化·候选4。载体：`tests/card-renderer.test.mjs`。
+- [机检] 卡内代码上色只在 `vc` 通道切 token（`color: var(--vcp-tk-*)`），调色板必须由挂载后的 `vcpHealCardCode` 按**真实合成底色**下发；判不出底色必须撤变量回落后单色——禁止在挂载前按内联色判定（会把暗色板落到 `<style>` 定义的浅底上，实测 1.4:1）—— 来源：2026-12-20 对抗评审 P1/P2。载体：`tests/code-highlight.test.mjs`（含 `<style>` 底色与半透明叠色用例）+ `tests/code-highlight-render.test.mjs`。
 - [机检] 改 `lib/client.js` 后必须 `node --check lib/client.js` 通过 —— 来源：手写 bundle 无 JSX，语法错误会使 slot 崩溃、整条消息退回源码。载体：根 `AGENTS.md` Quality Gates。
 - [评] 一致性纪律：settle 复用只在作用域一致时发生，且缓存 16 条 LRU 上限、且 memo 键消息级唯一 —— 来源：事故最小化「坏帧感染面」+ 跨消息别名修复。载体：T10–T13、`tests/settle-cache.test.mjs`。
 - [评] 性能预算：IO 热窗只对「可视 + 预取半径」内的卡片全量渲染、远离降级占位，流式与完成保活窗口（`VCP_SETTLE_KEEP_MS`）内强制全量 —— 来源：历史卡累积卡顿压测。载体：对抗评审（滚动历史会话无明显掉帧）。
