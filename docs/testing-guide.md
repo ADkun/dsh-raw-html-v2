@@ -2,13 +2,14 @@
 title: dsh-raw-html-v2 测试指南
 owner: dsh-plugins
 status: current
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-24
 ---
 
 # dsh-raw-html-v2 测试指南
 
 ## 用例总表
 作用域不变量（I1–I5）：I1–I4 落在 `tests/scope-selfcheck.test.mjs`，I5（memo 键消息级唯一）落在 `tests/settle-cache.test.mjs`。
+热窗不变量（I6 自愈绑定 / I7 同步首屏）：落在 `tests/hot-window.test.mjs`。
 
 | 用例ID | 对象 | 断言内容 | 对应不变量 | 载体 |
 |---|---|---|---|---|
@@ -29,6 +30,14 @@ last_reviewed: 2026-12-20
 | T15 | 源码接线 | memo 命中分支由 vcpScopeOk 守卫 | I3 | [机检] |
 | T16 | 源码接线 | 流式产物失配触发 fullRender 自愈 | I4 | [机检] |
 | S1 | createSettleCache | set/get/drop/clear/size + LRU 逐出 + 消息级键不别名 | I5 | [机检] |
+| HW1 | 热窗 | 远处元素建观察者、不立即升级；IO 相交→onHot | I6 | [机检] |
+| HW2 | 热窗 | ensure 时已在预取窗口内→同步 onHot（不等 IO 首采） | I7 | [机检] |
+| HW3 | 热窗 | 离开→demoteDelay 后 onCold；流式不降级；相交取消已排降级 | I6 | [机检] |
+| HW4 | 热窗 | 换节点→旧观察者 disconnect、新观察者 observe 新节点（自愈核心回归） | I6 | [机检] |
+| HW5 | 热窗 | 同节点重复 ensure 幂等、不重建 | I6 | [机检] |
+| HW6 | 热窗 | dispose 断开；dispose 后 ensure 重建 | I6 | [机检] |
+| HW7 | 热窗 | 隐藏 / 未落版（高 0）不做几何升级，交 IO | I7 | [机检] |
+| HW8 | 热窗 | 有 scroller 时 root 指向它、rootMargin 含半径 | I6 | [机检] |
 
 ## 其他回归套件
 | 套件 | 断言对象 | 命令 |
@@ -41,6 +50,7 @@ last_reviewed: 2026-12-20
 | scan-blank-skip | `vcp-root` 开标签后换行不被误归 tail | `node tests/scan-blank-skip.test.mjs` |
 | slot-split | 接入层切段函数 splitVcpText/scanVcpDiv/scopePageCss 等 | `node tests/slot-split.test.mjs` |
 | settle-cache | createSettleCache 深 module：存储 / LRU 逐出 / 消息级键不别名 | `node tests/settle-cache.test.mjs` |
+| hot-window | createHotWindow 深 module：自愈绑定（换节点重挂）/ 同步首屏升级 / 降级与流式不降级 / 幂等 / dispose / 隐藏未落版不升级 / root 与 rootMargin | `node tests/hot-window.test.mjs` |
 | engine-adapter | vcpEngine adapter：ready/render/fixBlank/healFonts/processMath/renderMermaid/warmup 转发 | `node tests/engine-adapter.test.mjs` |
 | card-shape | cardShape 单一来源谓词：tailOnly/openAtStart/hasElementTag + asCardHtml 复用 + 去重接线 | `node tests/card-shape.test.mjs` |
 | card-renderer | cardRenderer 统一渲染/善后：heal 触发 style touch + processMath + healFonts；两条路径同走 | `node tests/card-renderer.test.mjs` |
@@ -50,7 +60,7 @@ last_reviewed: 2026-12-20
 | index-style-repo | styleRepo 纯函数：parseFontCats/parseStyleMeta/parseFontAliasMap/buildStyleMd | `node tests/index-style-repo.test.mjs` |
 
 ## 迁移矩阵
-本模块核心对象为不可变值对象（作用域卡）与缓存（createSettleCache），无状态机，故无迁移矩阵；其恒真条件由 I1–I5 用例覆盖。
+本模块核心对象为不可变值对象（作用域卡）与缓存（createSettleCache）、热窗控制器（createHotWindow），无状态机，故无迁移矩阵；其恒真条件由 I1–I7 用例覆盖。
 
 ## 消费方契约测试
 - 引擎契约 `window.__vcpStable.render(html, streaming)` 与 `fixBlank` 的语义（流式半截不崩、非流式整串重建）由 engine-smoke 与 scope-selfcheck 的 T8/T9 共同守护；契约变更先跑这两套。

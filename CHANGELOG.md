@@ -1,5 +1,27 @@
 # dsh-raw-html-v2 变更日志
 
+## Unreleased（2026-12-24）· 修复「滚到历史卡偶尔仍占位、需刷新」
+
+### 修复
+
+- **热窗观察者自愈化（`lib/client.js` 新增 `createHotWindow` 深 module + `MyAssistantView` 接线）**：历史会话里滚到某张 VCP 卡附近，偶尔不展开、仍是虚线占位「▦ VCP 视觉卡片 滚动到附近自动渲染」，只有刷新页面才恢复。
+- **根因**：占位仅在 `isFull=false` 时出现，历史消息 `isFull = hot`，故「卡死在占位」等价于 `hot` 永远为 false。`hot` 只由 IntersectionObserver 生命周期驱动。旧实现是**一次性** `useEffect(…, [streaming])`：① 首跑时若 `rootRef.current` 或引擎段尚未就绪，直接 `return`，此后 `streaming` 不再变化 → 观察者永远不会被创建；② 节点后被替换（`renderErr` 降级后恢复、上游 re-key、历史重投影）时，观察者仍绑在已脱离文档的旧节点。两种情形都让 `onHot` 永远触发不了 → 永久占位，只有刷新（整棵重挂、effect 重跑）才恢复。
+- **修复**：新增 `createHotWindow(deps)`，单一接口 `{ ensure(el), dispose() }`：
+  - `ensure(el)` **幂等自愈**——每次都保证观察者绑在当前 `el` 上；`el` 变了先 `disconnect` 旧观察者再 `observe` 新 `el`，`el` 为空则 `dispose`；
+  - `ensure` 前做一次**同步几何自检**：元素已落版且落在预取窗口（`VCP_HOT_RADIUS`=1600px）内即立即 `onHot`，不等 IO 异步首采（覆盖首采延迟/丢失，并消除「首屏历史卡先占位 1 帧再升级」的旧取舍）；
+  - `decide`：相交 → `onHot`；离开 → `VCP_DEMOTE_DELAY`(800ms) 后 `onCold`；流式（`isStreaming()` 读 `streamingRef` 最新值）不降级。
+- **接线**：`MyAssistantView` 用一个无依赖 `useEffect` 每 commit 调 `ensure(hasEngineRef.current ? rootRef.current : null)`；一个 `[]` `useEffect` 卸载时 `dispose`；`streaming` 用 ref 供 `decide` 读最新值（避免闭包 stale，替代原 `[streaming]` 依赖）。删除不再使用的 `ioRef` / `demoteTimer` ref。
+
+### 测试
+
+- 新增 `tests/hot-window.test.mjs`（21 断言）：从源码抽取真实 `createHotWindow`，用假 IntersectionObserver / 假元素 / 假定时器驱动，覆盖 HW1–HW8：远处建观察者不升级、相交升级、预取窗口内同步升级、离开降级/流式不降级/相交取消降级、**换节点旧观察者断开并 observe 新节点（自愈核心回归）**、同节点幂等、dispose 后重建、隐藏/未落版不几何升级、root 与 rootMargin。已反证：旧版一次性语义在「换节点自愈」用例上失败。
+- 全仓回归 17 套全绿；`node --check lib/client.js` 通过；`node tools/check-docs.mjs .` 0 ERROR。
+- 真机（127.0.0.1:3080）验收：含大量卡的会话反复上/下滚动，进入视野的历史卡即时展开，未见卡死占位；远处卡仍保持占位（性能不变）；新挂载的引擎消息各建一个观察者。
+
+### 变更
+
+- `docs/design.md`「核心数据模型」增「热窗控制器（createHotWindow 深 module）」小节（不变量 I6 自愈绑定 / I7 同步首屏）与对应非功能红线；`docs/testing-guide.md`「用例总表」增 HW1–HW8、「其他回归套件」增 `hot-window` 一行。
+
 ## Unreleased（2026-12-20）· 卡片内代码高亮
 
 ### 新增

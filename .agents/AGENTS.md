@@ -8,3 +8,4 @@
 | 主题 | 条目 | 更新 | 去处 |
 |---|---|---|---|
 | `vcp-code-highlight` | 1 | 2026-12-20 | `findings/vcp-code-highlight.md` |
+| `vcp-hot-window` | 1 | 2026-12-24 | `findings/vcp-hot-window.md` |

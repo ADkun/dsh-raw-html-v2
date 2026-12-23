@@ -2,7 +2,7 @@
 title: dsh-raw-html-v2 插件设计
 owner: dsh-plugins
 status: current
-last_reviewed: 2026-12-20
+last_reviewed: 2026-12-24
 ---
 
 # dsh-raw-html-v2 插件设计
@@ -34,6 +34,13 @@ last_reviewed: 2026-12-20
   - I4：流式帧渲染出的元素若 `vcpScopeOk(el)` 为假（作用域错位），必须丢弃增量产物、改用非流式整串 `fullRender` 重建，并记录重建元素。
   - I5：memo 键必须消息级唯一 —— 键 = `m<scope>:k<seq>`，`scope` 由 `MyAssistantView` 每次挂载自增、挂载内恒定；不同消息不得共享同一缓存条目（消除旧 `k<seq>` 跨消息 aliasing）。载体：`tests/settle-cache.test.mjs`。
 
+### 热窗控制器（createHotWindow 深 module）
+`createHotWindow(deps)` 返回 `{ ensure(el), dispose() }`：保证一个 IntersectionObserver 恒绑在「当前」消息根节点上，可视 + 预取半径（`VCP_HOT_RADIUS`）内 `onHot`（全量渲染），离开 `VCP_DEMOTE_DELAY` 后 `onCold`（降级 VcpLite 占位）。deps 全注入（`io`/`setTimeout`/`clearTimeout`/`radius`/`demoteDelay`/`isStreaming`/`onHot`/`onCold`）以便直接单测。降级由 `hot` 状态驱动 `isFull = streaming || hot || settleKeep`。
+- 不变量：
+  - I6（自愈绑定）：`ensure(el)` 每次调用都必须让观察者绑在当前 `el` 上——`el` 变了先 `disconnect` 旧观察者再 `observe` 新 `el`；`el` 为空则 `dispose`。`MyAssistantView` 以「无依赖 `useEffect` 每 commit 调 `ensure(hasEngineRef.current ? rootRef.current : null)`」实现，`streaming` 交给 `isStreaming()` 用 ref 读最新值。根因：旧实现是一次性 `useEffect([streaming])`，首跑时若 root/引擎段未就绪即永久 return（无观察者），或节点后被替换仍绑旧节点 → `hot` 永真不了 → 卡永久占位、只有刷新（重挂）恢复（2026-12-24 修「滚到历史卡偶尔仍占位、需刷新」）。
+  - I7（同步首屏）：`ensure` 建观察者前做一次同步几何自检——元素已落版（非 `[hidden]`、高 > 0）且落在预取窗口内即立即 `onHot`，不等 IO 异步首采（覆盖首采延迟/丢失，消除首屏占位帧）。
+- 载体：`tests/hot-window.test.mjs`（从源码抽取真实 `createHotWindow`，假 IO/假元素/假定时器驱动，含换节点自愈、幂等、dispose、隐藏/未落版不升级、流式不降级、相交取消降级等）。
+
 卡内 <pre><code class="language-x"> 的文本在 `vc` 通道被切成 token 元素（`<vcp-tk>`——用自定义标签而不是 `span`，避开卡片里常见的 `#vcp-root span{…}` 芯片样式把 token 套成圆角块），卡片自己的底色/圆角/语言标签/留白一律不动。四条触发条件同时成立才染：① 结构是 `pre > code`（code 是 pre 的唯一元素子节点）；② code 内没有既有元素（模型自己写了 `span` 的块一律不碰）；③ 有语言类名（`language-x` / `lang-x` / `data-lang`），没有则只对「明显是 JSON」的块兜底；④ 文本长度 ≤ `VCP_CODE_MAX`（20000 字符）。只染六类 token：注释 / 字符串 / 数字 / 关键字 / 类型 / 预处理指令，其余保持模型给的字色。
 
 明暗判定在**挂载后**做：token 的 `color` 一律写成 `var(--vcp-tk-*)`，由 `vcpHealCardCode`（挂在 `vcpHealCardRoot` 内，React slot 与 DOM 后处理两条路径共用）在真实 DOM 上把从 `code` 向上各层的 `background-color` 按 alpha 合成到不透明，用最终底色的亮度选「亮/暗」两套配色，再把 7 个变量写到该 `code` 元素上。**为什么必须等到挂载后**：协议允许把长样式写进 `<style>`（`#vcp-root pre{background:…}`），挂载前的 DOM 读不到层叠结果；按内联色判会判反——深卡 + 浅代码块会让暗色板落在浅底上（实测对比度 1.4:1，2026-12-20 对抗评审 P1）。**兜底**：判不出底色（全透明）就不下发变量，token 继承模型字色——宁可单色，绝不反向。
@@ -55,6 +62,7 @@ last_reviewed: 2026-12-20
 - [机检] 改 `lib/client.js` 后必须 `node --check lib/client.js` 通过 —— 来源：手写 bundle 无 JSX，语法错误会使 slot 崩溃、整条消息退回源码。载体：根 `AGENTS.md` Quality Gates。
 - [评] 一致性纪律：settle 复用只在作用域一致时发生，且缓存 16 条 LRU 上限、且 memo 键消息级唯一 —— 来源：事故最小化「坏帧感染面」+ 跨消息别名修复。载体：T10–T13、`tests/settle-cache.test.mjs`。
 - [评] 性能预算：IO 热窗只对「可视 + 预取半径」内的卡片全量渲染、远离降级占位，流式与完成保活窗口（`VCP_SETTLE_KEEP_MS`）内强制全量 —— 来源：历史卡累积卡顿压测。载体：对抗评审（滚动历史会话无明显掉帧）。
+- [机检] 热窗观察者必须自愈（I6/I7）：`createHotWindow.ensure` 每次绑当前节点、节点变了重挂旧观察者并 observe 新节点、首屏在窗口内同步升级 —— 来源：2026-12-24「滚到历史卡偶尔仍占位、需刷新」根因（旧一次性 `useEffect([streaming])` 首跑落空或绑旧节点，`hot` 永真不了）。载体：`tests/hot-window.test.mjs`。
 - [评] 幂等：`VcpRootFontGuard` 每帧 commit 幂等重设根字体 `!important`，settle 后的 F7 补跑为同值/幂等操作（零重渲）—— 来源：字体回退与样式表未收录事故。
 - [评] 数据安全：可信模式才放行 `<script>` 与自定义 `onclick`；DOM 后处理只认完整配平的 `vcp-root` 卡，非卡消息逐字节不变 —— 来源：Bot 渲染安全评审。
 
