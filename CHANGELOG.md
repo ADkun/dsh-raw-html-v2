@@ -1,5 +1,13 @@
 # dsh-raw-html-v2 变更日志
 
+## Unreleased（2026-12-24）· 思考过程块改 V3 引线框
+
+### 变更
+
+- **思考块 `VcpReasoningRow` 去掉双层灰底（`lib/client.js`）**：原样式在 10px 圆角上叠了两层背景（外层 `interactive-bg-hover` + 内层 `bg-overlay`），观感偏重发灰。改为单条 1px 细边框、无任何底色；展开时左侧现一道 2px 绿色（#3fb950）强调竖线（`<details>` 受控 `open` 态切换左边框，正文靠留白分隔），圆角收到 8px。
+- **行为不变**：仍是原生 `<details>` 折叠，摘要取首行（流式取末行），正文 `max-height:260px` 滚动。
+- `node --check lib/client.js` 通过；全仓回归全绿。
+
 ## Unreleased（2026-12-24）· 修复「滚到历史卡偶尔仍占位、需刷新」
 
 ### 修复
