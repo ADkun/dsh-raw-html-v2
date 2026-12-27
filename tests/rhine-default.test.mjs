@@ -1,0 +1,236 @@
+// rhine-default.test.mjs — 莱茵生命默认卡片风格（rhine-lab）回归测试
+// 覆盖：明暗固定色板与多角色对比度 ≥4.5、真实引擎变量下发到代码高亮衔接、Host apply 配置到注入提示词行为。
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+import { dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
+import vm from 'node:vm'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const ROOT = join(HERE, '..')
+const require = createRequire(import.meta.url)
+const { JSDOM } = require('jsdom')
+await import(pathToFileURL(join(ROOT, 'assets/vendor/VCPColorEngine.js')).href)
+const VCPColorEngine = globalThis.VCPColorEngine || globalThis.__vcpColor
+
+let pass = 0
+let fail = 0
+function ok(cond, label) {
+  if (cond) { pass++; return }
+  fail++
+  console.log('  FAIL: ' + label)
+}
+
+const extractFn = (src, name) => {
+  const m = new RegExp('^[ \\t]*function ' + name + '\\s*\\(', 'm').exec(src)
+  if (!m) throw new Error('extract signature ' + name)
+  let i = src.indexOf('{', m.index), depth = 0, str = null
+  const RE_START_PREV = '(=,:,[!&|?{};+-*%^~<>'
+  for (; i < src.length; i++) {
+    const c = src[i]
+    if (str) { if (c === '\\') { i++; continue } if (c === str) str = null; continue }
+    if (c === "'" || c === '"' || c === '`') { str = c; continue }
+    if (c === '/' && src[i + 1] === '/') { while (i < src.length && src[i] !== '\n') i++; continue }
+    if (c === '/' && src[i + 1] === '*') { i += 2; while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) i++; i++; continue }
+    if (c === '/' && src[i + 1] !== '/' && src[i + 1] !== '*') {
+      let prev = i - 1
+      while (prev >= 0 && /\s/.test(src[prev])) prev--
+      if (prev < 0 || RE_START_PREV.indexOf(src[prev]) !== -1) {
+        let j = i + 1, inCls = false
+        for (; j < src.length; j++) {
+          const rc = src[j]
+          if (rc === '\\') { j++; continue }
+          if (rc === '[') inCls = true
+          else if (rc === ']') inCls = false
+          else if (rc === '/' && !inCls) break
+        }
+        i = j
+        continue
+      }
+    }
+    if (c === '{') depth++
+    else if (c === '}') { depth--; if (depth === 0) return src.slice(m.index, i + 1) }
+  }
+  throw new Error('extract body ' + name)
+}
+
+const darkPal = VCPColorEngine.generate({ movement: 'rhine-lab' })
+const lightPal = VCPColorEngine.generate({ movement: 'rhine-lab', mode: 'light' })
+const darkPalByPreset = VCPColorEngine.generate({ preset: 'rhine-lab' })
+ok(darkPal.hex.base === '#151514' && darkPal.physics.darkNative === true && darkPal.movement === 'rhine-lab', 'rhine-lab 默认暗色 base #151514')
+ok(darkPalByPreset.hex.base === '#151514', 'preset 别名同样命中 rhine-lab')
+ok(lightPal.hex.base === '#E8E6E2' && lightPal.physics.darkNative === false, 'rhine-lab mode=light 亮色 base #E8E6E2')
+ok(darkPal.audit.allPass === true && lightPal.audit.allPass === true, '引擎自审 allPass=true（明暗两套）')
+
+const roles = ['accentPrimary', 'accentLime', 'accentBlue', 'accentViolet', 'accentCoral', 'accentAmber', 'textPrimary', 'textSecondary', 'textMuted']
+const accentRoles = ['accentPrimary', 'accentLime', 'accentBlue', 'accentViolet', 'accentCoral', 'accentAmber']
+for (const [tag, pal] of [['dark', darkPal], ['light', lightPal]]) {
+  for (const fg of roles) {
+    for (const bg of ['base', 'surface', 'codeBg']) {
+      const r = VCPColorEngine.contrastRatio(pal.hex[fg], pal.hex[bg])
+      ok(r >= 4.5, tag + ' ' + fg + ' on ' + bg + ' >= 4.5 (实得 ' + r.toFixed(2) + ')')
+    }
+  }
+  const distinct = new Set(accentRoles.map((k) => pal.hex[k]))
+  ok(distinct.size === 6, tag + ' 六个语义强调色互不相同（非单调单色强调）')
+}
+ok(darkPal.cssOklch && darkPal.toCSS().indexOf('--vcp-accent-lime: #B4E83A;') !== -1, 'toCSS 含 --vcp-accent-lime 变量')
+ok(VCPColorEngine.generate({ movement: 'editorial' }).hex.accentPrimary !== darkPal.hex.accentPrimary, '其他预设不受 rhine-lab 影响')
+
+const client = readFileSync(join(ROOT, 'lib/client.js'), 'utf8')
+const START = '    // ---- 卡片内代码高亮（v0.9.0'
+const END = '    // vc：DOM 节点 → React 元素'
+const i0 = client.indexOf(START)
+const i1 = client.indexOf(END)
+ok(i0 > 0 && i1 > i0, '在 client.js 找到代码高亮区块')
+const dom = new JSDOM('<!doctype html><html><body></body></html>')
+const document = dom.window.document
+const api = new Function(
+  'document', 'window', 'createElement',
+  client.slice(i0, i1) + '\nreturn { vcpCodePalette, vcpHealCardCode }'
+)(document, dom.window, function () { return null })
+
+const ghDark = api.vcpCodePalette('dark')
+const ghLight = api.vcpCodePalette('light')
+ok(ghDark.keyword === '#ff7b72' && ghDark.string === '#a5d6ff', '默认暗色代码配色仍为 GitHub Dark')
+ok(ghLight.keyword === '#cf222e' && ghLight.string === '#0a3069', '默认亮色代码配色仍为 GitHub Light')
+
+for (const th of ['dark', 'light']) {
+  const p = api.vcpCodePalette(th, 'rhine')
+  const bgs = th === 'dark' ? ['#141413', '#1F1F1E'] : ['#ECEAE4', '#F6F5F2']
+  for (const k of Object.keys(p)) {
+    for (const bg of bgs) {
+      ok(VCPColorEngine.contrastRatio(p[k], bg) >= 4.5, 'rhine 代码色 ' + th + '.' + k + ' 在 ' + bg + ' 对比度 >= 4.5')
+    }
+  }
+}
+
+function mountCard(cardAttrs, rootInlineVars, preBg) {
+  const host = document.createElement('div')
+  host.innerHTML = '<div ' + cardAttrs + ' style="' + (rootInlineVars || '') + '"><pre style="background:' + preBg + '"><code class="language-js" data-vcp-tk="1">const a = 1</code></pre></div>'
+  document.body.appendChild(host)
+  api.vcpHealCardCode(host)
+  const code = host.querySelector('code')
+  const val = code.style.getPropertyValue('--vcp-tk-keyword')
+  document.body.removeChild(host)
+  return val
+}
+ok(mountCard('data-vcp-preset="rhine-lab"', '', '#141413') === '#FF9A3D', 'data-vcp-preset=rhine-lab 暗色代码走莱茵色板（橙关键字）')
+ok(mountCard('', '--vcp-accent-lime:#B4E83A', '#1F1F1E') === '#FF9A3D', 'data-vcp-preset 被清理后凭 --vcp-accent-lime 仍走莱茵暗色板')
+ok(mountCard('', '--vcp-accent-lime:#4E6A06', '#ECEAE4') === '#964600', '亮色卡面（--vcp-accent-lime 存在）走莱茵亮色板（深橙关键字）')
+ok(mountCard('data-vcp-code="rhine"', '', '#ECEAE4') === '#964600', 'data-vcp-code=rhine 显式声明同样触发莱茵亮色板')
+ok(mountCard('', '', '#0d1117') === ghDark.keyword, '非莱茵暗卡仍走 GitHub Dark 配色')
+ok(mountCard('', '', '#ffffff') === ghLight.keyword, '非莱茵亮卡仍走 GitHub Light 配色')
+
+const engineSrc = readFileSync(join(ROOT, 'assets/vendor/vcp-engine-v1.js'), 'utf8')
+const rhineFontDecl = engineSrc.match(/var RHINE_FONT = [^\n]+\n/)[0]
+const applyColorVars = new Function('window', 'F', rhineFontDecl + extractFn(engineSrc, 'applyColorVars') + '\nreturn applyColorVars')(
+  { __vcpColor: VCPColorEngine, getComputedStyle: (el) => dom.window.getComputedStyle(el) },
+  { colored: new Set() }
+)
+function mountViaEngine(presetAttrs, preBg) {
+  const host = document.createElement('div')
+  host.innerHTML = '<div ' + presetAttrs + '><pre style="background:' + preBg + '"><code class="language-js" data-vcp-tk="1">const a = 1</code></pre></div>'
+  const card = host.firstChild
+  document.body.appendChild(host)
+  applyColorVars(card)
+  api.vcpHealCardCode(host)
+  const radius = card.style.getPropertyValue('border-radius')
+  const font = card.style.getPropertyValue('font-family')
+  const limeVar = card.style.getPropertyValue('--vcp-accent-lime')
+  const presetLeft = card.getAttribute('data-vcp-preset')
+  const kw = host.querySelector('code').style.getPropertyValue('--vcp-tk-keyword')
+  document.body.removeChild(host)
+  return { radius, limeVar, presetLeft, kw, font }
+}
+const eRhineDark = mountViaEngine('data-vcp-preset="rhine-lab"', '#141413')
+ok(eRhineDark.font.includes('RL Inter') && eRhineDark.radius === '0px' && eRhineDark.limeVar === '#B4E83A' && eRhineDark.presetLeft === null, 'applyColorVars: rhine 暗色下发直角、字体与变量并清理 dataset')
+ok(eRhineDark.kw === '#FF9A3D', 'applyColorVars 清理 dataset 后 vcpHealCardCode 仍给暗色代码莱茵色')
+const eRhineLight = mountViaEngine('data-vcp-preset="rhine-lab" data-vcp-mode="light"', '#ECEAE4')
+ok(eRhineLight.radius === '0px' && eRhineLight.limeVar === '#4E6A06' && eRhineLight.kw === '#964600', 'applyColorVars: rhine 亮色下发并联动亮色代码色')
+const eEd = mountViaEngine('data-vcp-preset="editorial"', '#0d1117')
+ok(eEd.radius === '16px' && eEd.limeVar === '' && eEd.kw === ghDark.keyword, 'applyColorVars: editorial 基座 16px 不变且代码仍走 GitHub 色板')
+
+const chromeForProps = new Function('window', rhineFontDecl + extractFn(engineSrc, 'chromeForProps') + '\nreturn chromeForProps')({ __vcpColor: VCPColorEngine })
+const chRhine = chromeForProps({ 'data-vcp-preset': 'rhine-lab' })
+const chLight = chromeForProps({ 'data-vcp-preset': 'rhine-lab', 'data-vcp-mode': 'light' })
+const chEd = chromeForProps({ 'data-vcp-preset': 'editorial' })
+const chInline = chromeForProps({ 'data-vcp-preset': 'rhine-lab', style: { borderRadius: '4px', fontFamily: 'monospace' } })
+ok(chRhine && chRhine.base.borderRadius === '0px' && chRhine.base.fontFamily.indexOf('RL Inter') !== -1, 'chromeForProps: rhine 预设默认直角 0px 与 RL Inter 字体栈')
+ok(chRhine.vars['--vcp-accent-lime'] === '#B4E83A' && chRhine.vars['--vcp-accent-blue'] === '#7CC7EE' && chRhine.vars['--vcp-accent-violet'] === '#C3A6FF', 'chromeForProps: 下发六色语义变量')
+ok(chLight.base.borderRadius === '0px' && chLight.vars['--vcp-base'] === '#E8E6E2' && chLight.vars['--vcp-accent-primary'] === '#964600', 'chromeForProps: data-vcp-mode=light 下发亮色莱茵变量')
+ok(chEd && chEd.base.borderRadius === '16px' && chEd.vars['--vcp-accent-lime'] === undefined, 'chromeForProps: 其他预设基座保持 16px 与原变量集')
+ok(chInline.base.borderRadius === undefined && chInline.base.fontFamily === undefined, 'chromeForProps: 模型内联指定的圆角与字体不被覆盖（基座不补对应项）')
+
+const srcIdx = readFileSync(join(ROOT, 'lib/index.js'), 'utf8')
+const pathMod = require('node:path')
+const builders = new Function('path', 'STYLES_DIR', extractFn(srcIdx, 'buildRhineDefaultText') + '\n' + extractFn(srcIdx, 'buildStructuralText') + '\nreturn { buildStructuralText }')(pathMod, join(ROOT, 'styles'))
+const sDark = builders.buildStructuralText('d.md', 'c.md')
+const sLight = builders.buildStructuralText('d.md', 'c.md', 'light')
+ok(sDark.indexOf('rhine-lab') !== -1 && sDark.indexOf('默认卡片风格') !== -1, '结构协议默认包含莱茵生命默认风格段（无需 aesthetic）')
+ok(sDark.indexOf('当前默认模式为暗色') !== -1 && sDark.indexOf('data-vcp-mode="light"') === -1, '默认提示暗色骨架不写 data-vcp-mode=light')
+ok(sLight.indexOf('当前默认模式为亮色') !== -1 && sLight.indexOf('data-vcp-mode="light"') !== -1 && sLight.indexOf('#E8E6E2') !== -1, 'cardTheme=light 时提示默认亮色 data-vcp-mode 与亮色兜底')
+for (const v of ['--vcp-accent-primary', '--vcp-accent-lime', '--vcp-accent-blue', '--vcp-accent-violet', '--vcp-accent-coral', '--vcp-accent-amber']) {
+  ok(sDark.indexOf(v) !== -1, '提示词包含语义色变量 ' + v)
+}
+ok(sDark.indexOf('禁止全卡所有重点只用同一种颜色') !== -1, '提示词明确禁止全卡重点单色')
+ok(sDark.indexOf(join(ROOT, 'styles', 'rhine-lab.md')) !== -1, '提示词指向真实存在的 rhine-lab.md 路径')
+
+const tmpHome = mkdtempSync(join(ROOT, '.rhine-test-home-'))
+const savedUserProfile = process.env.USERPROFILE
+const savedHome = process.env.HOME
+const disposers = []
+try {
+  mkdirSync(join(tmpHome, '.dsh'), { recursive: true })
+  writeFileSync(join(tmpHome, '.dsh', 'dsh-raw-html-v2-state.json'), JSON.stringify({ render: true, aesthetic: false }), 'utf8')
+  process.env.USERPROFILE = tmpHome
+  process.env.HOME = tmpHome
+  const idx = await import(pathToFileURL(join(ROOT, 'lib/index.js')).href + '?rhine-test=' + Date.now())
+  ok(typeof idx.apply === 'function' && !('buildRhineDefaultText' in idx), '公开导出仍仅 apply/inject/name，测试经 apply 观察行为')
+  let cfg = { fontsRoot: join(ROOT, 'assets/fonts'), fontRoots: [], cardTheme: 'light' }
+  let capturedSchema = null
+  let watcher = null
+  let sectionSpec = null
+  const systemPrompt = { section: (s) => { sectionSpec = s; return () => {} } }
+  const webServer = { register: () => () => {} }
+  const settings = {
+    register: (ns, schema) => {
+      capturedSchema = schema
+      return { get: () => cfg, watch: (cb) => { watcher = cb; return () => {} } }
+    }
+  }
+  const ctx = {
+    get: (name) => ({ systemPrompt, webServer, settings }[name]),
+    effect: (fn) => { const cleanup = fn(); if (typeof cleanup === 'function') disposers.push(cleanup) },
+    inject: () => {},
+  }
+  idx.apply(ctx)
+  for (let i = 0; i < 100 && (!watcher || !sectionSpec || sectionSpec.text({}) === undefined || sectionSpec.text({}).indexOf('rhine-lab') === -1); i++) {
+    await new Promise((r) => setTimeout(r, 20))
+  }
+  ok(!!capturedSchema, 'apply 经 settings.register 注册配置 schema')
+  let schemaRejectsBad = false
+  try { capturedSchema({ cardTheme: 'neon' }) } catch { schemaRejectsBad = true }
+  ok(capturedSchema && capturedSchema({}).cardTheme === 'dark' && capturedSchema({ cardTheme: 'light' }).cardTheme === 'light' && schemaRejectsBad, 'cardTheme schema 在边界默认 dark、接受 light、拒绝非法值')
+  ok(!!sectionSpec && sectionSpec.text({}).indexOf('当前默认模式为亮色') !== -1, 'apply 配置 cardTheme=light 时注入默认亮色提示词')
+  cfg = { ...cfg, cardTheme: 'dark' }
+  watcher()
+  ok(sectionSpec.text({}).indexOf('当前默认模式为暗色') !== -1, 'scope.watch 回调后注入提示词切换为暗色默认')
+} finally {
+  for (const d of disposers) { try { d() } catch {} }
+  if (savedUserProfile === undefined) delete process.env.USERPROFILE; else process.env.USERPROFILE = savedUserProfile
+  if (savedHome === undefined) delete process.env.HOME; else process.env.HOME = savedHome
+  rmSync(tmpHome, { recursive: true, force: true })
+}
+
+const React = require('react')
+const vc = new Function('createElement', 'window', ['vcpFilterStyle', 'vcpAllowHref', 'vcpAllowSrc', 'vcpHpShim', 'vcpVcShim'].map((n) => extractFn(client, n)).join('\n') + '\nreturn vcpVcShim')(React.createElement, dom.window)
+const hp = new Function(extractFn(client, 'vcpHpShim') + '\nreturn vcpHpShim')()
+const sbWin = { VCPColorEngine, __vcpColor: VCPColorEngine }
+const sb = { window: sbWin, DOMParser: dom.window.DOMParser, Node: dom.window.Node, document, localStorage: { getItem: () => null, setItem: () => {} }, performance: { now: () => Date.now() }, console, setTimeout, clearTimeout, queueMicrotask, vc, hp, f: { Fragment: React.Fragment, jsx: React.createElement } }
+vm.runInNewContext(readFileSync(join(ROOT, 'assets/vendor/vcp-engine-v1.js'), 'utf8'), sb)
+const stable = sbWin.__vcpStable
+ok(stable && typeof stable.render === 'function', 'vcp-engine-v1 在 vm 中正常引导')
+
+console.log('rhine-default: ' + pass + ' passed, ' + fail + ' failed')
+process.exit(fail ? 1 : 0)

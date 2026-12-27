@@ -159,6 +159,7 @@ class VCPColorEngine {
     'cyber-hacker': { thermalSoul: 18000, valence: -0.2, arousal: 0.6, entropy: 0.15, darkNative: true, accentHue: 170, accentC: 0.22 },
     'jiangnan-scholar': { thermalSoul: 3000, valence: 0.4, arousal: 0.25, entropy: 0.35, darkNative: false },
     'void-prophet': { thermalSoul: 20000, valence: 0.1, arousal: 0.5, entropy: 0.7, darkNative: true },
+    'rhine-lab': { darkNative: true },
   }
 
   // ==================== 测量闭环工具 ====================
@@ -186,7 +187,7 @@ class VCPColorEngine {
 
   /**
    * @param {Object} opts
-   * @param {string} [opts.movement] 预设名：editorial|chiaroscuro|fauvism|cyberpunk|wabi_sabi|cyber-hacker|jiangnan-scholar|void-prophet
+   * @param {string} [opts.movement] 预设名：editorial|chiaroscuro|fauvism|cyberpunk|wabi_sabi|cyber-hacker|jiangnan-scholar|void-prophet|rhine-lab
    * @param {number} [opts.thermalSoul] 灵魂色温 1000~30000K（1200-2400 烛火 / 5500-6500 日光 / 12000-25000 深空）
    * @param {number} [opts.valence] 愉悦度 -1~1
    * @param {number} [opts.arousal] 激惹度 0~1
@@ -210,6 +211,7 @@ class VCPColorEngine {
     else if (opts.mode === 'light') p.darkNative = false
 
     const dark = p.darkNative !== false
+    if (presetKey === 'rhine-lab') return this.generateRhineLab(dark)
     const V = this.clamp(p.valence === undefined ? 0 : p.valence, -1, 1)
     const A = this.clamp(p.arousal === undefined ? 0.5 : p.arousal, 0, 1)
     const H = this.clamp(p.entropy === undefined ? 0.3 : p.entropy, 0, 1)
@@ -361,6 +363,58 @@ class VCPColorEngine {
         for (const k in hex) {
           out.push('--vcp-' + kebab(k) + ': ' + hex[k] + ';')
           out.push('--vcp-' + kebab(k) + ': ' + okl[k] + ';')
+        }
+        return out.join('\n')
+      },
+    }
+  }
+
+  static generateRhineLab(dark) {
+    const map = dark
+      ? {
+          base: '#151514', surface: '#1F1F1E', surfaceAlt: '#1A1A19', codeBg: '#141413',
+          border: '#353432', borderStrong: '#62615D',
+          textPrimary: '#DFDDD8', textSecondary: '#BDBBB6', textMuted: '#8F8D88',
+          accentPrimary: '#FF9A3D', accentLime: '#B4E83A', accentBlue: '#7CC7EE',
+          accentViolet: '#C3A6FF', accentCoral: '#FF7A6E', accentAmber: '#E8C547',
+          accentSecondary: '#B4E83A', orangeFill: '#FF8A1F', limeFill: '#B4E83A',
+          hatch: '#3A2A18', codeText: '#DFDDD8', danger: '#FF7A6E', glow: '#FF8A1F',
+        }
+      : {
+          base: '#E8E6E2', surface: '#F6F5F2', surfaceAlt: '#EFEDE9', codeBg: '#ECEAE4',
+          border: '#C9C7C2', borderStrong: '#9A9893',
+          textPrimary: '#0A0908', textSecondary: '#3A3936', textMuted: '#5F605D',
+          accentPrimary: '#964600', accentLime: '#4E6A06', accentBlue: '#0B5E82',
+          accentViolet: '#5B3FA8', accentCoral: '#B42318', accentAmber: '#7A5200',
+          accentSecondary: '#4E6A06', orangeFill: '#FF7B01', limeFill: '#A6DB24',
+          hatch: '#F4E0C4', codeText: '#0A0908', danger: '#B42318', glow: '#FF7B01',
+        }
+    const oklch = {}, cssOklch = {}
+    for (const k in map) {
+      const c = this.hexToOklch(map[k])
+      oklch[k] = [+c.L.toFixed(4), +c.C.toFixed(4), +c.h.toFixed(1)]
+      cssOklch[k] = 'oklch(' + (c.L * 100).toFixed(1) + '% ' + c.C.toFixed(4) + ' ' + c.h.toFixed(1) + ')'
+    }
+    const contrasts = {}
+    const fgKeys = ['textPrimary', 'textSecondary', 'textMuted', 'accentPrimary', 'accentSecondary', 'accentLime', 'accentBlue', 'accentViolet', 'accentCoral', 'accentAmber', 'danger', 'codeText']
+    const bgKeys = ['base', 'surface', 'codeBg']
+    for (const f of fgKeys) {
+      for (const b of bgKeys) contrasts[f + ':' + b] = +this.contrastRatio(map[f], map[b]).toFixed(2)
+    }
+    const allPass = fgKeys.every(f => bgKeys.every(b => contrasts[f + ':' + b] >= 4.5)) && contrasts['textPrimary:base'] >= 7
+    return {
+      movement: 'rhine-lab',
+      physics: { darkNative: dark },
+      oklch,
+      hex: map,
+      cssOklch,
+      audit: { contrasts, gamut: {}, adjusted: 0, unfixed: [], allPass, curated: true },
+      toCSS() {
+        const kebab = k => k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())
+        const out = []
+        for (const k in map) {
+          out.push('--vcp-' + kebab(k) + ': ' + map[k] + ';')
+          out.push('--vcp-' + kebab(k) + ': ' + cssOklch[k] + ';')
         }
         return out.join('\n')
       },

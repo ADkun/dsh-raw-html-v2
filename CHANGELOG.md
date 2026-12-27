@@ -1,4 +1,15 @@
 # dsh-raw-html-v2 变更日志
+## Unreleased（2026-12-27）· 默认卡片风格：莱茵生命（Rhine Lab）
+
+### 新增
+- **莱茵生命默认卡片风格（暗色默认、亮色可选）**：用户未指定其他风格时默认采用莱茵生命 RHINE LAB 视觉体系（暖黑纸底/石灰纸面、直角发丝线、档案编号与 ∞ 标识、六色语义强调分工——橙/荧光绿/蓝/紫/珊瑚红/琥珀黄各司其职，避免全卡重点一色导致的可读性下降）。
+- **明暗模式**：根容器 `data-vcp-preset="rhine-lab"` 默认暗色，加 `data-vcp-mode="light"` 切亮色；新增插件配置 `raw-html-v2.cardTheme`（`dark` 默认 / `light`），对话中用户当次指定亮暗色优先。
+- **莱茵六色代码高亮**：`vcpCodePalette(theme, flavor)` 增加 `flavor="rhine"` 色板，`vcpHealCardCode` 按卡片预设属性或 `--vcp-accent-lime` 变量自动选用；原 GitHub 默认两套配色保持不变。
+- **色彩引擎 `rhine-lab` 预设**：`VCPColorEngine` 新增策展固定色板 `generateRhineLab`（全部文字角色在 base/surface/codeBg 上对比度 ≥4.5）；`vcp-engine-v1` 对 rhine 预设默认给直角 `0px` 与 RL Inter 字体栈。
+- **风格文档**：新增 `styles/rhine-lab.md`（完整色板/语义分工/骨架示例），设为 `styles/_INDEX.md` 默认首项；默认协议段注入到 `buildStructuralText`（render 开启即生效，不依赖美学开关）。
+
+### 测试
+- 新增 `tests/rhine-default.test.mjs`；全量回归与文档机检通过。
 
 ## Unreleased（2026-12-24）· 思考过程块改 V3 引线框
 

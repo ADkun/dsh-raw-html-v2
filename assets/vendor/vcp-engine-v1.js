@@ -1683,6 +1683,8 @@
   // 模型只写声明（data-vcp-preset / data-vcp-soul / data-vcp-accent），hex 由引擎确定性生成
   // ——流式重建结果恒定、对比度/色域闭环保证。变量注入走 style 对象或 el.style.setProperty，
   // 统一只写 hex（引擎 generate() 已做 sRGB 色域裁剪，无需 oklch 二次映射）。
+  var RHINE_FONT = "'RL Inter','Lanxi-HeiTi','Noto Sans SC','Microsoft YaHei UI',sans-serif"
+
   function chromeForProps(props) {
     if (!props || typeof props !== 'object') return null
     if ('__vcpChrome' in props) return props.__vcpChrome
@@ -1707,6 +1709,7 @@
         else opts.accentHue = parseFloat(props['data-vcp-accent'])
       }
       var pal = engine.generate(opts)
+      var rhine = pal.movement === 'rhine-lab'
       var hex = pal.hex || {}
       var vars = {}
       for (var k in hex) {
@@ -1719,10 +1722,10 @@
       if (!has('background') && !has('backgroundColor')) base.background = 'var(--vcp-base)'
       if (!has('color')) base.color = 'var(--vcp-text-primary)'
       if (!has('padding') && !has('paddingTop') && !has('paddingLeft')) base.padding = '20px'
-      if (!has('borderRadius')) base.borderRadius = '16px'
+      if (!has('borderRadius')) base.borderRadius = rhine ? '0px' : '16px'
       if (!has('border') && !has('borderColor')) base.border = '1px solid var(--vcp-border)'
       if (!has('boxSizing')) base.boxSizing = 'border-box'
-      if (!has('fontFamily')) base.fontFamily = "ui-sans-serif,system-ui,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif"
+      if (!has('fontFamily')) base.fontFamily = rhine ? RHINE_FONT : "ui-sans-serif,system-ui,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif"
       if (!has('lineHeight')) base.lineHeight = '1.6'
       if (!has('display')) base.display = 'block'
       if (!has('width')) base.width = '100%'
@@ -1760,6 +1763,7 @@
         else opts2.accentHue = parseFloat(ds.vcpAccent)
       }
       var pal = engine.generate(opts2)
+      var rhine2 = pal.movement === 'rhine-lab'
       if (F.colored) F.colored.add(el)
       var hex = pal.hex || {}
       for (var k in hex) {
@@ -1773,10 +1777,10 @@
         if (!has2('background') && !has2('background-color')) bs.setProperty('background', 'var(--vcp-base)')
         if (!has2('color')) bs.setProperty('color', 'var(--vcp-text-primary)')
         if (!has2('padding') && !has2('padding-top') && !has2('padding-left')) bs.setProperty('padding', '20px')
-        if (!has2('border-radius')) bs.setProperty('border-radius', '16px')
+        if (!has2('border-radius')) bs.setProperty('border-radius', rhine2 ? '0px' : '16px')
         if (!has2('border') && !has2('border-color')) bs.setProperty('border', '1px solid var(--vcp-border)')
         if (!has2('box-sizing')) bs.setProperty('box-sizing', 'border-box')
-        if (!has2('font-family')) bs.setProperty('font-family', "ui-sans-serif,system-ui,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif")
+        if (!has2('font-family')) bs.setProperty('font-family', rhine2 ? RHINE_FONT : "ui-sans-serif,system-ui,'Segoe UI','PingFang SC','Microsoft YaHei',sans-serif")
         if (!has2('line-height')) bs.setProperty('line-height', '1.6')
         if (!has2('display')) bs.setProperty('display', 'block')
         if (!has2('width')) bs.setProperty('width', '100%')

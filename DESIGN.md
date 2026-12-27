@@ -102,8 +102,9 @@
 <div id="vcp-root" data-vcp-preset="editorial"><!-- 内容 --></div>
 ```
 
-- 预设：`editorial` / `chiaroscuro` / `fauvism` / `cyberpunk` / `wabi_sabi`；人格 `cyber-hacker` / `jiangnan-scholar` / `void-prophet`。
+- 预设：`rhine-lab`（**默认卡片风格**，详见 `styles/rhine-lab.md`）/ `editorial` / `chiaroscuro` / `fauvism` / `cyberpunk` / `wabi_sabi`；人格 `cyber-hacker` / `jiangnan-scholar` / `void-prophet`。
 - 自定义：`data-vcp-mode="dark|light"`、`data-vcp-soul="色温,愉悦,激惹,熵"`、`data-vcp-accent="#hex|角度"`。
+- `rhine-lab` 专属：默认暗色（`#151514` 暖黑纸底），`data-vcp-mode="light"` 切亮色（`#E8E6E2` 石灰纸面）；引擎默认给直角 `0px` 与 `RL Inter` 回退字体栈；除基础变量外另发 `--vcp-surface-alt` / `--vcp-border-strong` / `--vcp-text-secondary` 与六色语义变量 `--vcp-accent-primary`（橙）/ `--vcp-accent-lime`（绿）/ `--vcp-accent-blue`（蓝）/ `--vcp-accent-violet`（紫）/ `--vcp-accent-coral`（珊瑚红）/ `--vcp-accent-amber`（琥珀），实色块用 `--vcp-orange-fill` / `--vcp-lime-fill`（配 `#0A0908` 字色）。卡内代码块底色写 `var(--vcp-code-bg)` 即自动启用莱茵六色代码高亮。
 - 依赖色彩引擎经 /vendor 加载；未就绪自动降级（根容器需自带 style 兜底）。
 
 ---
