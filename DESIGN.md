@@ -20,7 +20,7 @@
 
 **C2 根容器与样式**：根 = `<div id="vcp-root" style="背景/字色/字族/字号（短内联）">`，长样式全部进 `<style>`；**类选择器一律 `#vcp-root` 前缀**（作用域化后 (1,1,0) 稳压皮肤）；style 写在开标签后、内容之前；根与设宽容器 `box-sizing:border-box`。
 
-**C3 字体三律**：① Lanxi-* 已全局注册，直接写 `font-family:'Lanxi-XX'`，**勿自建 @font-face**；② 子元素字体写进 `#vcp-root .x{font-family:'Lanxi-XX'}` class 规则，**禁止子元素行内 font-family**（被字体链兜底压成黑体）；③ 关键文字属性（字族/字号/字重/行高/字距）尽量显式声明（boost 保护稳赢皮肤）。正文永远系统无衬线，数字用 `tabular-nums`。
+**C3 字体三律**：① Lanxi-* 已全局注册，直接写 `font-family:'Lanxi-XX'`，**勿自建 @font-face**；② 子元素字体写进 `#vcp-root .x{font-family:'Lanxi-XX'}` class 规则，**禁止子元素行内 font-family**（被字体链兜底压成黑体）；③ 关键文字属性（字族/字号/字重/行高/字距）尽量显式声明。正文永远系统无衬线，数字用 `tabular-nums`。
 
 **C4 交互三通道（按需取用）**：
 - ① 零 JS（`<details>`/radio hack）——默认首选，下载快照保活；
