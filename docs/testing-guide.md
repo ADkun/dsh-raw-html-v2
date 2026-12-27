@@ -2,7 +2,7 @@
 title: dsh-raw-html-v2 测试指南
 owner: dsh-plugins
 status: current
-last_reviewed: 2026-12-27
+last_reviewed: 2026-12-28
 ---
 
 # dsh-raw-html-v2 测试指南
@@ -20,12 +20,12 @@ last_reviewed: 2026-12-27
 | T5 | vcpScopeOk | 深层嵌套样式失配 → false | I1 | [机检] |
 | T6 | vcpScopeOk | dangerouslySetInnerHTML 样式失配 → false | I1 | [机检] |
 | T7 | vcpScopeOk | null → 一致(true) | I1 | [机检] |
-| T8 | v1 引擎 | 跨消息交错流式帧作用域一致（引擎守卫修复后 cid 与 style uid 同源，不再错位） | I1 | [机检] |
+| T8 | v1 引擎 | 跨消息交错流式帧作用域一致（引擎守卫后 cid 与 style uid 同源） | I1 | [机检] |
 | T9 | v1 引擎 | 非流式整串 fullRender 自愈产物一致（cid=suid） | I1 | [机检] |
 | T10 | 修复管线 | guard+heal：settle 帧一致 | I3,I4 | [机检] |
 | T11 | 修复管线 | 多次重渲（发消息/切会话）保持一致 | I3,I4 | [机检] |
 | T12 | memo 守卫 | 仅守卫（无 heal）时坏帧在 settle 被拒并纠正 | I3 | [机检] |
-| T13 | 阴性对照 | 引擎修复后即便原始逻辑（无守卫无 heal）也不再产生坏帧 → 一致(true)，证明根因已引擎根治 | I3 | [机检] |
+| T13 | 阴性对照 | 引擎守卫后即便原始逻辑（无守卫无 heal）也不产生坏帧 → 一致(true) | I3 | [机检] |
 | T14 | 源码接线 | 定义了 vcpScopeOk | I2 | [机检] |
 | T15 | 源码接线 | memo 命中分支由 vcpScopeOk 守卫 | I3 | [机检] |
 | T16 | 源码接线 | 流式产物失配触发 fullRender 自愈 | I4 | [机检] |
@@ -58,7 +58,7 @@ last_reviewed: 2026-12-27
 | code-highlight | 分词器六类 token、两套配色在 4 种底色上对比度 ≥4.5、四条触发条件、实体还原、挂载后按真实合成底色下发（含 `<style>` 底色 / 半透明叠色 / 判不出撤变量）、源码接线 | `node tests/code-highlight.test.mjs` |
 | code-highlight-render | 真实 vc 通道：token 走 `var(--vcp-tk-*)`、`data-vcp-tk` 标记、pre 样式保留、无语言与模型自有 span 保持文本 | `node tests/code-highlight-render.test.mjs` |
 | index-style-repo | styleRepo 纯函数：parseFontCats/parseStyleMeta/parseFontAliasMap/buildStyleMd | `node tests/index-style-repo.test.mjs` |
-| rhine-default | rhine-lab 明暗固定色板与三种底色上文字/六色对比度 ≥4.5、代码色板对比度、真实 `applyColorVars` 下发变量清理 dataset 后 `vcpHealCardCode` 莱茵上色与非莱茵回落 GitHub 色板、`chromeForProps` 直角与字体内联不覆盖、公开 `apply(ctx)` 下 `cardTheme` schema 边界校验及配置变更实时切换默认亮暗提示词、VCPColorEngine.js no-store 缓存头与 URL 版本串、未知 preset 的 unknownPreset 告警、buildStructuralText 的【面向用户的回复】两条与旧冲突句已删 | `node tests/rhine-default.test.mjs` |
+| rhine-default | rhine-lab 明暗固定色板与三种底色上文字/六色对比度 ≥4.5、代码色板对比度、真实 `applyColorVars` 下发变量清理 dataset 后 `vcpHealCardCode` 莱茵上色与非莱茵回落 GitHub 色板、`chromeForProps` 直角与字体内联不覆盖、公开 `apply(ctx)` 下 `cardTheme` schema 边界校验及配置变更实时切换默认亮暗提示词、VCPColorEngine.js no-store 缓存头与 URL 版本串、未知 preset 的 unknownPreset 告警、buildStructuralText 的【面向用户的回复】两条 | `node tests/rhine-default.test.mjs` |
 
 ## 迁移矩阵
 本模块核心对象为不可变值对象（作用域卡）与缓存（createSettleCache）、热窗控制器（createHotWindow），无状态机，故无迁移矩阵；其恒真条件由 I1–I7 用例覆盖。
@@ -68,6 +68,6 @@ last_reviewed: 2026-12-27
 - DSH 槽 `assistant-step` 的 `props.groupPart` 契约由 group-part 守护；契约变更先跑 group-part。
 
 ## 人工 review 项
-- [机检]（2026-12-12 已解决）上游 v1 引擎 open-tag 守卫已源码修复（引擎归本仓维护后）：`F.src` 为空时也做前缀比对、失配即 fullRender，跨消息流式帧不再 uid 错位；由 `tests/engine-smoke.test.mjs` 与 `tests/scope-selfcheck.test.mjs` T8/T13 守护；`tests/engine-guard-regression.test.mjs` 进一步固化反证护栏（源码级 revert 检测 + 变异回退重现错位），防止守卫被悄悄回退。不再需要上游渠道决策。
+- [机检] v1 引擎 open-tag 守卫：`F.src` 为空时也做前缀比对、失配即 fullRender；由 `tests/engine-smoke.test.mjs`、`tests/scope-selfcheck.test.mjs` T8/T13 与 `tests/engine-guard-regression.test.mjs` 守护。
 - [人] 真机持久退化复现：构造「一回合输出两张卡并被中断/末卡未闭合」后发下一条消息，旧卡保持样式即通过（闭合卡结算即被 fullRender 纠正，不能用于复现持久症状）。决策人：仓库 owner。
-- [人] 美学系统查看器（createAestheticViewer）：无单测，改内部逻辑须真机 open 查看器确认渲染（本次已真机验证 open 后渲染 ~494 节点）。决策人：仓库 owner。
+- [人] 美学系统查看器（createAestheticViewer）：无单测，改内部逻辑须真机 open 确认渲染。决策人：仓库 owner。

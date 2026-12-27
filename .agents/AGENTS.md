@@ -7,6 +7,7 @@
 
 | 主题 | 条目 | 更新 | 去处 |
 |---|---|---|---|
+| `prompt-layering` | 2 | 2026-12-28 | `knowledge/prompt-layering/` |
 | `repo-workflow` | 1 | 2026-12-24 | `knowledge/repo-push-policy.md` |
 | `rhine-default-style` | 1 | 2026-12-28 | `knowledge/rhine-default-card.md` |
 

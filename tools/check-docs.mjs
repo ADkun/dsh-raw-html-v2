@@ -16,6 +16,7 @@
  *   12 引用形式：无本机绝对路径 / 跨仓库无 ../ / 行号引用 / 跨仓 URL 缺 ref 或裸 main/HEAD / 链接指向被 .gitignore 排除的内容
  *   15 roadmap 机械合规：四节齐、每条有验收判据、状态词表、行数
  *   16 未归类 .md 提示：非 AGENTS/design/testing-guide/roadmap 又非过程件的 .md → WARN(UNCLASSIFIED)；.artifact.md 单一制件行数预算降 WARN
+ *   17 重复规则：顶层六份文档的字面重复句 + buildStructuralText 的重复短语 → ERROR(DUPLICATE)
  *   基线豁免仅收「引用形式」类（行号/绝对路径/跨仓/死链）；BUDGET/FRONTMATTER/STATUS/ROADMAP/ROOT/PROCESS 恒不入基线
  *
  * 不覆盖（留 [评] / [人]）：语义判断（是否施工流程、理由是否充分、冷启动三问、
@@ -40,7 +41,7 @@ for (let i = 0; i < argv.length; i++) {
 const root = resolve(rootArg || process.cwd());
 if (!existsSync(root) || !statSync(root).isDirectory()) { console.error('[FATAL] 根目录不可读: ' + root); process.exit(2); }
 
-const COVERAGE = '机检覆盖：7 行数预算（.artifact.md 单一制件豁免为 WARN）/ 8 frontmatter+status / 9 根AGENTS存在 / 10 相对链接·图片存在（--strict-refs 额外反引号路径 WARN）/ 11 过程件隔离 / 12 引用形式(绝对路径·跨仓../·行号·跨仓URL裸分支·链接指向gitignore) / 15 roadmap机械合规 / 未归类 .md 提示(UNCLASSIFIED)。基线仅豁免引用形式类（预算/结构类不入基线）。不覆盖：[评]/[人] 语义项。';
+const COVERAGE = '机检覆盖：7 行数预算（.artifact.md 单一制件豁免为 WARN）/ 8 frontmatter+status / 9 根AGENTS存在 / 10 相对链接·图片存在（--strict-refs 额外反引号路径 WARN）/ 11 过程件隔离 / 12 引用形式(绝对路径·跨仓../·行号·跨仓URL裸分支·链接指向gitignore) / 15 roadmap机械合规 / 17 重复规则(DUPLICATE) / 未归类 .md 提示(UNCLASSIFIED)。基线仅豁免引用形式类（预算/结构类不入基线）。不覆盖：[评]/[人] 语义项。';
 if (showRule) { console.log(COVERAGE); if (!rootArg) process.exit(0); }
 
 const SKIP_DIR = new Set(['node_modules', '.git', '.hg', '.svn', 'bundle', 'dist', 'build', '.next', 'coverage', 'docs-work']);
@@ -243,6 +244,30 @@ for (const f of files) {
       if (!judge || /^[—\-\s]*$/.test(judge) || judge === '…') add('ERROR', 'ROADMAP', rel, i + 1, 'roadmap 条目缺验收判据: ' + cells[0]);
       if (!ROADMAP_STATUS.has(status)) add('ERROR', 'ROADMAP', rel, i + 1, 'roadmap 状态 "' + status + '" 不在词表 {approved,in-progress,needs-decision}');
     }
+  }
+}
+
+// 17 重复规则：同一句规则只在顶层文档出现一次；buildStructuralText 的三个短语只留一份。
+const DUP_DOCS = new Set(['DESIGN.md', 'EDITORIAL.md', 'BREATH.md', 'FRAMING.md', 'CONTENT.md', 'VCP-INTERACTIONS.md']);
+const dupSeen = new Map();
+for (const f of files) {
+  if (!DUP_DOCS.has(relPosix(f))) continue;
+  const ls = stripFences(readFileSync(f, 'utf8'));
+  for (let i = 0; i < ls.length; i++) {
+    const n = ls[i].replace(/^[>\-\d.*\s]+/, '').replace(/[\u0060*_]/g, '').replace(/\s+/g, ' ').trim();
+    if (n.length < 20) continue;
+    if (!dupSeen.has(n)) dupSeen.set(n, []);
+    dupSeen.get(n).push({ file: relPosix(f), line: i + 1 });
+  }
+}
+for (const [n, hits] of dupSeen) if (hits.length > 1) add('ERROR', 'DUPLICATE', hits[0].file, hits[0].line, '顶层文档重复同一句规则: ' + hits.map((x) => x.file).join(' + ') + ' — ' + n.slice(0, 80));
+const idxSrc = readFileSync(join(root, 'lib/index.js'), 'utf8');
+const si = idxSrc.indexOf('function buildStructuralText'), ei = idxSrc.indexOf('function buildAestheticText');
+if (si >= 0 && ei > si) {
+  const body = idxSrc.slice(si, ei);
+  for (const p of ['卡内代码块必须带语言类名', 'HTML 容器里不解析 Markdown', '用过的类']) {
+    const n = (body.match(new RegExp(p, 'g')) || []).length;
+    if (n > 1) add('ERROR', 'DUPLICATE', 'lib/index.js', null, 'buildStructuralText 重复短语「' + p + '」×' + n + '（只留一处）');
   }
 }
 

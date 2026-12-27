@@ -173,11 +173,11 @@ ok(chInline.base.borderRadius === undefined && chInline.base.fontFamily === unde
 
 const srcIdx = readFileSync(join(ROOT, 'lib/index.js'), 'utf8')
 const pathMod = require('node:path')
-const builders = new Function('path', 'STYLES_DIR', extractFn(srcIdx, 'buildRhineDefaultText') + '\n' + extractFn(srcIdx, 'buildStructuralText') + '\nreturn { buildStructuralText }')(pathMod, join(ROOT, 'styles'))
-const sDark = builders.buildStructuralText('d.md', 'c.md')
-const sLight = builders.buildStructuralText('d.md', 'c.md', 'light')
+const builders = new Function('path', 'STYLES_DIR', extractFn(srcIdx, 'buildRhineDefaultText') + '\n' + extractFn(srcIdx, 'buildStructuralText') + '\n' + extractFn(srcIdx, 'buildAestheticText') + '\nreturn { buildStructuralText, buildAestheticText }')(pathMod, join(ROOT, 'styles'))
+const sDark = builders.buildStructuralText('dark')
+const sLight = builders.buildStructuralText('light')
 ok(sDark.indexOf('rhine-lab') !== -1 && sDark.indexOf('默认卡片风格') !== -1, '结构协议默认包含莱茵生命默认风格段（无需 aesthetic）')
-ok(sDark.indexOf('回复时将所有的文字整理成一张精致美观的RHINE LAB VCP卡片。') !== -1, '结构协议要求所有回复文字整理为精致美观的 RHINE LAB VCP 卡片')
+ok(sDark.indexOf('回复时将所有文字整理成一张精致美观的莱茵生命主题VCP卡片。') !== -1, '结构协议要求所有回复文字整理为精致美观的莱茵生命主题 VCP 卡片')
 ok(sDark.indexOf('如要插入本地图片用src="/api/file?path=<URL编码的绝对路径>"') !== -1, '结构协议给出本地图片的 /api/file src 写法')
 ok(sDark.indexOf('才维持纯文字') === -1, '旧的「小事才维持纯文字」与所有回复成卡冲突已删')
 ok(sDark.indexOf('当前默认模式为暗色') !== -1 && sDark.indexOf('data-vcp-mode="light"') === -1, '默认提示暗色骨架不写 data-vcp-mode=light')
@@ -187,6 +187,12 @@ for (const v of ['--vcp-accent-primary', '--vcp-accent-lime', '--vcp-accent-blue
 }
 ok(sDark.indexOf('禁止全卡所有重点只用同一种颜色') !== -1, '提示词明确禁止全卡重点单色')
 ok(sDark.indexOf(join(ROOT, 'styles', 'rhine-lab.md')) !== -1, '提示词指向真实存在的 rhine-lab.md 路径')
+for (const p of ['卡内代码块必须带语言类名', 'HTML 容器里不解析 Markdown', '用过的类必须定义']) { ok(sDark.split(p).length - 1 === 1, '结构协议只保留一处「' + p + '」') }
+ok(sDark.indexOf('【VCP风格选择】\n默认采用【莱茵生命 RHINE LAB】主题；用户明确指定其他风格时从其指定。') !== -1 && sDark.indexOf('除非用户明确表示') === -1, 'VCP风格选择只保留默认主题与用户指定')
+const sAes = builders.buildAestheticText(join(ROOT, 'EDITORIAL.md'), join(ROOT, 'BREATH.md'), join(ROOT, 'FRAMING.md'), join(ROOT, 'CONTENT.md'), join(ROOT, 'VCP-INTERACTIONS.md'), join(ROOT, 'styles', '_INDEX.md'), join(ROOT, 'styles'))
+ok(sAes.indexOf('【额外风格】') === 0 && sAes.indexOf('【审美底线·公约】') === -1, '额外风格只给渐进式检索索引，不重复公约')
+ok(sAes.indexOf('1. read ' + join(ROOT, 'styles', '_INDEX.md')) !== -1 && sAes.indexOf(pathMod.join(ROOT, 'styles', '<slug>.md')) !== -1 && sAes.indexOf('VCP-INTERACTIONS.md') !== -1, '额外风格索引指向风格、字体与五份细则（真实路径）')
+ok(sAes.length < 600, '额外风格索引保持精短（' + sAes.length + ' 字符）')
 
 const tmpHome = mkdtempSync(join(ROOT, '.rhine-test-home-'))
 const savedUserProfile = process.env.USERPROFILE
@@ -229,6 +235,8 @@ try {
   cfg = { ...cfg, cardTheme: 'dark' }
   watcher()
   ok(sectionSpec.text({}).indexOf('当前默认模式为暗色') !== -1, 'scope.watch 回调后注入提示词切换为暗色默认')
+  ok(sectionSpec.text({}).endsWith('\n\n> 你必须始终遵循《VCP视觉协议》'), '注入段最末追加《VCP视觉协议》结句')
+  ok(sectionSpec.text({}).indexOf('【额外风格】') === -1, '默认不注入额外风格索引（aesthetic=false）')
   const vendorRoute = routes.find((r) => r.path === '/vendor-v2')
   let vendorHit = null
   await vendorRoute.handler({ url: '/vendor-v2/VCPColorEngine.js' }, { writeHead: (code, headers) => { vendorHit = { code, headers } }, end: () => {} })
