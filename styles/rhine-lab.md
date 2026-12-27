@@ -6,7 +6,7 @@
 > - 主义/流派：功能主义 / 工业档案与实验仪器（Rhine Lab 莱茵生命视觉体系）
 > - 适用场景：技术分析、代码与工程审查、实验记录、数据仪表、进度与状态汇报、系统诊断、结构化总结——也是未指定风格时的通用默认
 > - 标签：莱茵生命, 工业, 档案编号, 直角, 发丝线, 暖黑, 石灰纸面, 多色语义, 仪器感
-> - 色板（暗色默认 · 亮色可选）：#151514 #1F1F1E #DFDDD8 #FF9A3D #B4E83A #7CC7EE #C3A6FF #FF7A6E
+> - 色板（暗色默认 · 亮色可选）：#1F1F1E #262625 #DFDDD8 #FF9A3D #B4E83A #7CC7EE #C3A6FF #FF7A6E
 > - 字体：标题：Lanxi-HeiTiBold / RL Montserrat；副标题：RL Montserrat / Lanxi-HeiTi；正文：RL Inter / Lanxi-HeiTi；装饰：JetBrains Mono
 
 ## 这是什么（不是模板，是思路）
@@ -19,12 +19,12 @@
 
 | 角色 | CSS 变量 | 暗色（默认） | 亮色 | 用途 |
 | --- | --- | --- | --- | --- |
-| 纸底 base | `--vcp-base` | `#151514` | `#E8E6E2` | 根容器背景（暖黑 / 莱茵石灰纸） |
-| 卡面 sheet | `--vcp-surface` | `#1F1F1E` | `#F6F5F2` | 面板、信息块、表头衬底 |
+| 纸底 base | `--vcp-base` | `#1F1F1E` | `#F6F5F2` | 根容器背景（纸上一档 · 与 DSH 页底分开） |
+| 卡面 sheet | `--vcp-surface` | `#262625` | `#FFFFFF` | 面板、信息块、表头衬底 |
 | 次卡面 | `--vcp-surface-alt` | `#1A1A19` | `#EFEDE9` | 次级分区、交替行 |
 | 代码底 | `--vcp-code-bg` | `#141413` | `#ECEAE4` | `pre` 背景（代码高亮按它选明暗） |
-| 细线 | `--vcp-border` | `#353432` | `#C9C7C2` | 1px 分隔线、表格线、卡片外框 |
-| 强线 | `--vcp-border-strong` | `#62615D` | `#9A9893` | 强调分隔、选中框线 |
+| 细线 | `--vcp-border` | `#62615D` | `#9A9893` | 1px 分隔线、表格线、卡片外框 |
+| 强线 | `--vcp-border-strong` | `#8F8D88` | `#5F605D` | 强调分隔、选中框线 |
 | 主墨 | `--vcp-text-primary` | `#DFDDD8` | `#0A0908` | 标题与正文（对比度 > 12） |
 | 次墨 | `--vcp-text-secondary` | `#BDBBB6` | `#3A3936` | 说明段、次级正文（> 7） |
 | 弱墨 | `--vcp-text-muted` | `#8F8D88` | `#5F605D` | 注释、编号、来源行（≥ 4.9） |
@@ -61,26 +61,26 @@
 
 ## 代码高亮规则（自动，不手写 span）
 
-- 直接写 `<pre style="background:var(--vcp-code-bg,#141413);color:var(--vcp-code-text,#DFDDD8);border:1px solid var(--vcp-border,#353432);padding:12px 14px;overflow:auto;font-family:monospace;font-size:12.5px;line-height:1.65"><code class="language-js">…</code></pre>`。亮色把兜底 hex 换成 `#ECEAE4` / `#0A0908`。
+- 直接写 `<pre style="background:var(--vcp-code-bg,#141413);color:var(--vcp-code-text,#DFDDD8);border:1px solid var(--vcp-border,#62615D);padding:12px 14px;overflow:auto;font-family:monospace;font-size:12.5px;line-height:1.65"><code class="language-js">…</code></pre>`。亮色把兜底 hex 换成 `#ECEAE4` / `#0A0908`。
 - **必须**满足：外层是 `pre`、内层 `code` 带 `class="language-x"`（支持 js/ts/python/rust/go/cpp/bash/sql/json/yaml 等）、`code` 内不预包 `span`、尖括号转义为 `&lt;` `&gt;`。
 - 渲染层识别到卡片带 `data-vcp-preset="rhine-lab"`（含挂载后残留的 `--vcp-accent-lime` 变量）或 `data-vcp-code="rhine"` 时，自动使用莱茵六色 token 色板（暗：注释 `#8F8D88`、字符串 `#B4E83A`、数字 `#7CC7EE`、关键字 `#FF9A3D`、类型 `#C3A6FF`、字面量 `#FF7A6E`、预处理 `#E8C547`；亮：对应深一档 `#5F605D/#4E6A06/#0B5E82/#964600/#5B3FA8/#B42318/#7A5200`）。底色按真实合成亮度自动选亮/暗套，深底上不会落亮色低对比 token。
 
 ## 最小可复用骨架（暗色默认）
 
 ```html
-<div id="vcp-root" data-vcp-preset="rhine-lab" style="background:#151514;color:#DFDDD8;font-family:'JetBrains Maple Mono',sans-serif;font-size:14px;line-height:1.7;padding:24px 26px;box-sizing:border-box;border:1px solid #353432">
+<div id="vcp-root" data-vcp-preset="rhine-lab" style="background:#1F1F1E;color:#DFDDD8;font-family:'JetBrains Maple Mono',sans-serif;font-size:14px;line-height:1.7;padding:24px 26px;box-sizing:border-box;border:1px solid #62615D">
 <style>
 #vcp-root{font-family:"RL Inter",Lanxi-HeiTi,"Noto Sans SC","Microsoft YaHei UI",sans-serif;border-radius:0}
-#vcp-root .bar{display:flex;justify-content:space-between;align-items:center;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:1px;color:var(--vcp-text-muted,#8F8D88);border-bottom:1px solid var(--vcp-border,#353432);padding-bottom:10px;margin-bottom:16px}
+#vcp-root .bar{display:flex;justify-content:space-between;align-items:center;font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:1px;color:var(--vcp-text-muted,#8F8D88);border-bottom:1px solid var(--vcp-border,#62615D);padding-bottom:10px;margin-bottom:16px}
 #vcp-root .sq{display:inline-block;width:7px;height:7px;background:var(--vcp-accent-lime,#B4E83A);margin-right:8px;vertical-align:middle}
 #vcp-root h2{margin:0 0 6px;font-family:Lanxi-HeiTiBold,"RL Montserrat",sans-serif;font-size:21px;line-height:1.3;color:var(--vcp-text-primary,#DFDDD8)}
 #vcp-root p{margin:0 0 12px;color:var(--vcp-text-secondary,#BDBBB6)}
 #vcp-root .tag{font-size:11px;padding:2px 7px;border:1px solid currentColor;margin-right:6px}
-#vcp-root .grid{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--vcp-border,#353432);margin-bottom:14px}
-#vcp-root .cell{padding:10px 12px;border-right:1px solid var(--vcp-border,#353432)}
+#vcp-root .grid{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--vcp-border,#62615D);margin-bottom:14px}
+#vcp-root .cell{padding:10px 12px;border-right:1px solid var(--vcp-border,#62615D)}
 #vcp-root .cell:last-child{border-right:none}
 #vcp-root .num{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
-#vcp-root pre{margin:0;background:var(--vcp-code-bg,#141413);border:1px solid var(--vcp-border,#353432);padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.6}
+#vcp-root pre{margin:0;background:var(--vcp-code-bg,#141413);border:1px solid var(--vcp-border,#62615D);padding:12px 14px;overflow:auto;font-size:12.5px;line-height:1.6}
 </style>
 <div class="bar"><span><i class="sq"></i>FILE NO. RL-0427 · RHINE LAB</span><span style="color:var(--vcp-accent-lime,#B4E83A)">RUNNING</span></div>
 <h2>单元同步率稳定，核心回路待校准</h2>
@@ -93,4 +93,4 @@
 </div>
 ```
 
-亮色版本只需三处改动：根容器改为 `data-vcp-preset="rhine-lab" data-vcp-mode="light"`，根 style 背景/字色改为 `#E8E6E2` / `#0A0908`、边框 `#C9C7C2`；`<pre>` 兜底背景改 `#ECEAE4`。其余 `var(--vcp-*)` 自动切换为亮色高对比值。
+亮色版本只需三处改动：根容器改为 `data-vcp-preset="rhine-lab" data-vcp-mode="light"`，根 style 背景/字色改为 `#F6F5F2` / `#0A0908`、边框 `#9A9893`；`<pre>` 兜底背景改 `#ECEAE4`。其余 `var(--vcp-*)` 自动切换为亮色高对比值。

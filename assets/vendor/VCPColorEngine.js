@@ -200,6 +200,7 @@ class VCPColorEngine {
     opts = opts || {}
     const presetKey = opts.movement || opts.preset
     const preset = presetKey ? this.PRESETS[presetKey] : null
+    const unknownPreset = !!presetKey && !preset
     const p = preset ? Object.assign({}, preset) : {}
 
     if (typeof opts.thermalSoul === 'number') p.thermalSoul = opts.thermalSoul
@@ -280,7 +281,7 @@ class VCPColorEngine {
     }
 
     // ---- 5. 测量闭环 A：sRGB 色域裁剪（二分求边界，色相无损） ----
-    const audit = { contrasts: {}, gamut: {}, adjusted: 0, unfixed: [], muddy: { nudged: muddyNudged }, ambiguity: { corrected: false } }
+    const audit = { contrasts: {}, gamut: {}, adjusted: 0, unfixed: [], muddy: { nudged: muddyNudged }, ambiguity: { corrected: false }, unknownPreset }
     for (const k in tokens) {
       const tk = tokens[k]
       const maxC = this.maxChroma(tk.L, tk.H)
@@ -370,10 +371,11 @@ class VCPColorEngine {
   }
 
   static generateRhineLab(dark) {
+    // 2026-12-27：--vcp-base 取皮肤 --rl-sheet 一档，不再等于 DSH 页底 --rl-paper（原值同色，对比度 1.00）。
     const map = dark
       ? {
-          base: '#151514', surface: '#1F1F1E', surfaceAlt: '#1A1A19', codeBg: '#141413',
-          border: '#353432', borderStrong: '#62615D',
+          base: '#1F1F1E', surface: '#262625', surfaceAlt: '#1A1A19', codeBg: '#141413',
+          border: '#62615D', borderStrong: '#8F8D88',
           textPrimary: '#DFDDD8', textSecondary: '#BDBBB6', textMuted: '#8F8D88',
           accentPrimary: '#FF9A3D', accentLime: '#B4E83A', accentBlue: '#7CC7EE',
           accentViolet: '#C3A6FF', accentCoral: '#FF7A6E', accentAmber: '#E8C547',
@@ -381,8 +383,8 @@ class VCPColorEngine {
           hatch: '#3A2A18', codeText: '#DFDDD8', danger: '#FF7A6E', glow: '#FF8A1F',
         }
       : {
-          base: '#E8E6E2', surface: '#F6F5F2', surfaceAlt: '#EFEDE9', codeBg: '#ECEAE4',
-          border: '#C9C7C2', borderStrong: '#9A9893',
+          base: '#F6F5F2', surface: '#FFFFFF', surfaceAlt: '#EFEDE9', codeBg: '#ECEAE4',
+          border: '#9A9893', borderStrong: '#5F605D',
           textPrimary: '#0A0908', textSecondary: '#3A3936', textMuted: '#5F605D',
           accentPrimary: '#964600', accentLime: '#4E6A06', accentBlue: '#0B5E82',
           accentViolet: '#5B3FA8', accentCoral: '#B42318', accentAmber: '#7A5200',
@@ -408,7 +410,7 @@ class VCPColorEngine {
       oklch,
       hex: map,
       cssOklch,
-      audit: { contrasts, gamut: {}, adjusted: 0, unfixed: [], allPass, curated: true },
+      audit: { contrasts, gamut: {}, adjusted: 0, unfixed: [], allPass, curated: true, unknownPreset: false },
       toCSS() {
         const kebab = k => k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())
         const out = []

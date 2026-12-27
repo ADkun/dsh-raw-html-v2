@@ -57,9 +57,9 @@ const extractFn = (src, name) => {
 const darkPal = VCPColorEngine.generate({ movement: 'rhine-lab' })
 const lightPal = VCPColorEngine.generate({ movement: 'rhine-lab', mode: 'light' })
 const darkPalByPreset = VCPColorEngine.generate({ preset: 'rhine-lab' })
-ok(darkPal.hex.base === '#151514' && darkPal.physics.darkNative === true && darkPal.movement === 'rhine-lab', 'rhine-lab 默认暗色 base #151514')
-ok(darkPalByPreset.hex.base === '#151514', 'preset 别名同样命中 rhine-lab')
-ok(lightPal.hex.base === '#E8E6E2' && lightPal.physics.darkNative === false, 'rhine-lab mode=light 亮色 base #E8E6E2')
+ok(darkPal.hex.base === '#1F1F1E' && darkPal.physics.darkNative === true && darkPal.movement === 'rhine-lab', 'rhine-lab 默认暗色 base 取 sheet 一档 #1F1F1E')
+ok(darkPalByPreset.hex.base === '#1F1F1E', 'preset 别名同样命中 rhine-lab')
+ok(lightPal.hex.base === '#F6F5F2' && lightPal.physics.darkNative === false, 'rhine-lab mode=light 亮色 base 取 sheet 一档 #F6F5F2')
 ok(darkPal.audit.allPass === true && lightPal.audit.allPass === true, '引擎自审 allPass=true（明暗两套）')
 
 const roles = ['accentPrimary', 'accentLime', 'accentBlue', 'accentViolet', 'accentCoral', 'accentAmber', 'textPrimary', 'textSecondary', 'textMuted']
@@ -76,8 +76,12 @@ for (const [tag, pal] of [['dark', darkPal], ['light', lightPal]]) {
 }
 ok(darkPal.cssOklch && darkPal.toCSS().indexOf('--vcp-accent-lime: #B4E83A;') !== -1, 'toCSS 含 --vcp-accent-lime 变量')
 ok(VCPColorEngine.generate({ movement: 'editorial' }).hex.accentPrimary !== darkPal.hex.accentPrimary, '其他预设不受 rhine-lab 影响')
+const typoPal = VCPColorEngine.generate({ movement: 'rhine-lab-typo' })
+ok(typoPal.audit.unknownPreset === true, '未知 movement 打 unknownPreset 标记，不再静默当通用色板')
+ok(darkPal.audit.unknownPreset === false && lightPal.audit.unknownPreset === false, '已知 rhine-lab 的 unknownPreset 为 false')
 
 const client = readFileSync(join(ROOT, 'lib/client.js'), 'utf8')
+ok(client.indexOf('VCPColorEngine.js?v=2026-12-27') !== -1, 'VCPColorEngine script URL 带版本串（绕过旧 URL 的 24h 缓存）')
 const START = '    // ---- 卡片内代码高亮（v0.9.0'
 const END = '    // vc：DOM 节点 → React 元素'
 const i0 = client.indexOf(START)
@@ -97,7 +101,7 @@ ok(ghLight.keyword === '#cf222e' && ghLight.string === '#0a3069', '默认亮色�
 
 for (const th of ['dark', 'light']) {
   const p = api.vcpCodePalette(th, 'rhine')
-  const bgs = th === 'dark' ? ['#141413', '#1F1F1E'] : ['#ECEAE4', '#F6F5F2']
+  const bgs = th === 'dark' ? ['#141413', '#262625'] : ['#ECEAE4', '#FFFFFF']
   for (const k of Object.keys(p)) {
     for (const bg of bgs) {
       ok(VCPColorEngine.contrastRatio(p[k], bg) >= 4.5, 'rhine 代码色 ' + th + '.' + k + ' 在 ' + bg + ' 对比度 >= 4.5')
@@ -124,7 +128,7 @@ ok(mountCard('', '', '#ffffff') === ghLight.keyword, '非莱茵亮卡仍走 GitH
 
 const engineSrc = readFileSync(join(ROOT, 'assets/vendor/vcp-engine-v1.js'), 'utf8')
 const rhineFontDecl = engineSrc.match(/var RHINE_FONT = [^\n]+\n/)[0]
-const applyColorVars = new Function('window', 'F', rhineFontDecl + extractFn(engineSrc, 'applyColorVars') + '\nreturn applyColorVars')(
+const applyColorVars = new Function('window', 'F', rhineFontDecl + extractFn(engineSrc, 'vcpWarnUnknownPreset') + extractFn(engineSrc, 'applyColorVars') + '\nreturn applyColorVars')(
   { __vcpColor: VCPColorEngine, getComputedStyle: (el) => dom.window.getComputedStyle(el) },
   { colored: new Set() }
 )
@@ -151,14 +155,19 @@ ok(eRhineLight.radius === '0px' && eRhineLight.limeVar === '#4E6A06' && eRhineLi
 const eEd = mountViaEngine('data-vcp-preset="editorial"', '#0d1117')
 ok(eEd.radius === '16px' && eEd.limeVar === '' && eEd.kw === ghDark.keyword, 'applyColorVars: editorial 基座 16px 不变且代码仍走 GitHub 色板')
 
-const chromeForProps = new Function('window', rhineFontDecl + extractFn(engineSrc, 'chromeForProps') + '\nreturn chromeForProps')({ __vcpColor: VCPColorEngine })
+const chromeForProps = new Function('window', rhineFontDecl + extractFn(engineSrc, 'vcpWarnUnknownPreset') + extractFn(engineSrc, 'chromeForProps') + '\nreturn chromeForProps')({ __vcpColor: VCPColorEngine })
 const chRhine = chromeForProps({ 'data-vcp-preset': 'rhine-lab' })
 const chLight = chromeForProps({ 'data-vcp-preset': 'rhine-lab', 'data-vcp-mode': 'light' })
 const chEd = chromeForProps({ 'data-vcp-preset': 'editorial' })
+const savedWarn = console.warn
+const warnMsgs = []
+console.warn = (...a) => warnMsgs.push(a.join(' '))
+try { chromeForProps({ 'data-vcp-preset': 'no-such-preset' }) } finally { console.warn = savedWarn }
+ok(warnMsgs.some((w) => w.indexOf('no-such-preset') !== -1), '未知 data-vcp-preset 会 console.warn，不静默落通用色板')
 const chInline = chromeForProps({ 'data-vcp-preset': 'rhine-lab', style: { borderRadius: '4px', fontFamily: 'monospace' } })
 ok(chRhine && chRhine.base.borderRadius === '0px' && chRhine.base.fontFamily.indexOf('RL Inter') !== -1, 'chromeForProps: rhine 预设默认直角 0px 与 RL Inter 字体栈')
 ok(chRhine.vars['--vcp-accent-lime'] === '#B4E83A' && chRhine.vars['--vcp-accent-blue'] === '#7CC7EE' && chRhine.vars['--vcp-accent-violet'] === '#C3A6FF', 'chromeForProps: 下发六色语义变量')
-ok(chLight.base.borderRadius === '0px' && chLight.vars['--vcp-base'] === '#E8E6E2' && chLight.vars['--vcp-accent-primary'] === '#964600', 'chromeForProps: data-vcp-mode=light 下发亮色莱茵变量')
+ok(chLight.base.borderRadius === '0px' && chLight.vars['--vcp-base'] === '#F6F5F2' && chLight.vars['--vcp-accent-primary'] === '#964600', 'chromeForProps: data-vcp-mode=light 下发亮色莱茵变量')
 ok(chEd && chEd.base.borderRadius === '16px' && chEd.vars['--vcp-accent-lime'] === undefined, 'chromeForProps: 其他预设基座保持 16px 与原变量集')
 ok(chInline.base.borderRadius === undefined && chInline.base.fontFamily === undefined, 'chromeForProps: 模型内联指定的圆角与字体不被覆盖（基座不补对应项）')
 
@@ -169,7 +178,7 @@ const sDark = builders.buildStructuralText('d.md', 'c.md')
 const sLight = builders.buildStructuralText('d.md', 'c.md', 'light')
 ok(sDark.indexOf('rhine-lab') !== -1 && sDark.indexOf('默认卡片风格') !== -1, '结构协议默认包含莱茵生命默认风格段（无需 aesthetic）')
 ok(sDark.indexOf('当前默认模式为暗色') !== -1 && sDark.indexOf('data-vcp-mode="light"') === -1, '默认提示暗色骨架不写 data-vcp-mode=light')
-ok(sLight.indexOf('当前默认模式为亮色') !== -1 && sLight.indexOf('data-vcp-mode="light"') !== -1 && sLight.indexOf('#E8E6E2') !== -1, 'cardTheme=light 时提示默认亮色 data-vcp-mode 与亮色兜底')
+ok(sLight.indexOf('当前默认模式为亮色') !== -1 && sLight.indexOf('data-vcp-mode="light"') !== -1 && sLight.indexOf('#F6F5F2') !== -1, 'cardTheme=light 时提示默认亮色 data-vcp-mode 与亮色兜底')
 for (const v of ['--vcp-accent-primary', '--vcp-accent-lime', '--vcp-accent-blue', '--vcp-accent-violet', '--vcp-accent-coral', '--vcp-accent-amber']) {
   ok(sDark.indexOf(v) !== -1, '提示词包含语义色变量 ' + v)
 }
@@ -192,7 +201,8 @@ try {
   let watcher = null
   let sectionSpec = null
   const systemPrompt = { section: (s) => { sectionSpec = s; return () => {} } }
-  const webServer = { register: () => () => {} }
+  const routes = []
+  const webServer = { register: (def) => { routes.push(def); return () => {} } }
   const settings = {
     register: (ns, schema) => {
       capturedSchema = schema
@@ -216,6 +226,10 @@ try {
   cfg = { ...cfg, cardTheme: 'dark' }
   watcher()
   ok(sectionSpec.text({}).indexOf('当前默认模式为暗色') !== -1, 'scope.watch 回调后注入提示词切换为暗色默认')
+  const vendorRoute = routes.find((r) => r.path === '/vendor-v2')
+  let vendorHit = null
+  await vendorRoute.handler({ url: '/vendor-v2/VCPColorEngine.js' }, { writeHead: (code, headers) => { vendorHit = { code, headers } }, end: () => {} })
+  ok(vendorHit && vendorHit.code === 200 && String(vendorHit.headers['Cache-Control']).indexOf('no-store') !== -1, 'VCPColorEngine.js 走 no-store（防旧引擎 24h 缓存）')
 } finally {
   for (const d of disposers) { try { d() } catch {} }
   if (savedUserProfile === undefined) delete process.env.USERPROFILE; else process.env.USERPROFILE = savedUserProfile

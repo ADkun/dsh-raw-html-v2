@@ -1685,6 +1685,11 @@
   // 统一只写 hex（引擎 generate() 已做 sRGB 色域裁剪，无需 oklch 二次映射）。
   var RHINE_FONT = "'RL Inter','Lanxi-HeiTi','Noto Sans SC','Microsoft YaHei UI',sans-serif"
 
+  function vcpWarnUnknownPreset(pal, given) {
+    if (!pal || !pal.audit || pal.audit.unknownPreset !== true) return
+    try { console.warn('[vcp] 未知 data-vcp-preset: ' + (given || '') + ' —— 未命中任何预设，正按通用色板生成') } catch (e) {}
+  }
+
   function chromeForProps(props) {
     if (!props || typeof props !== 'object') return null
     if ('__vcpChrome' in props) return props.__vcpChrome
@@ -1709,6 +1714,7 @@
         else opts.accentHue = parseFloat(props['data-vcp-accent'])
       }
       var pal = engine.generate(opts)
+      vcpWarnUnknownPreset(pal, opts.movement)
       var rhine = pal.movement === 'rhine-lab'
       var hex = pal.hex || {}
       var vars = {}
@@ -1763,6 +1769,7 @@
         else opts2.accentHue = parseFloat(ds.vcpAccent)
       }
       var pal = engine.generate(opts2)
+      vcpWarnUnknownPreset(pal, opts2.movement)
       var rhine2 = pal.movement === 'rhine-lab'
       if (F.colored) F.colored.add(el)
       var hex = pal.hex || {}
