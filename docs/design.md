@@ -50,6 +50,7 @@ last_reviewed: 2026-12-27
 ### 默认卡片风格：莱茵生命（rhine-lab）
 用户未指定其他风格时，默认卡片风格为莱茵生命（Rhine Lab），支持暗色与亮色两种模式（**暗色默认**，亮色由用户在对话中指定或在插件配置 `raw-html-v2.cardTheme = light` 中设定；对话中用户当次指定优先于配置）。
 - **注入路径**：莱茵默认协议段由 `buildRhineDefaultText(cardTheme)` 产出并拼进 `buildStructuralText`——只要 `render` 开启就常驻注入，不依赖 `aesthetic`（美学开关）开启；美学开启时的检索兜底与风格索引首项同样指向 `styles/rhine-lab.md`，用户锁定 `preferredStyle` 时锁定提示继续生效。
+- **回复规范**：`buildStructuralText` 的【面向用户的回复】段常驻注入——回复时将所有的文字整理成一张精致美观的 RHINE LAB VCP 卡片；本地图片用 `src="/api/file?path=<URL编码的绝对路径>"`（绝对路径做 URL 编码）。【何时用视觉】底句同改为「即使只有一句两句，也用一张简洁的 RHINE LAB VCP 卡片承载」。
 - **色板来源**：`VCPColorEngine.PRESETS['rhine-lab']` 走策展固定色板 `generateRhineLab(dark)`（不经随机灵魂先验，流式重建逐字节恒定），输出标准 `--vcp-*` 变量外另发 `surfaceAlt` / `borderStrong` / `textSecondary` 与六色语义强调变量（橙/绿/蓝/紫/珊瑚/琥珀）及实色填充变量；所有文字角色在 base / surface / codeBg 三种底色上对比度 ≥ 4.5。
 - **卡底分档**：`--vcp-base` 取皮肤 `--rl-sheet` 一档（暗 `#1F1F1E` / 亮 `#F6F5F2`），不再与 DSH 页底 `--rl-paper` 同值（原 `#151514` / `#E8E6E2` 对比度 1.00，卡片融进页底）；`--vcp-surface`、`--vcp-border`、`--vcp-border-strong` 同步顺延一档，`--vcp-surface-alt` / `--vcp-code-bg` 不动，明暗两套文字对比度仍 ≥ 4.5。来源：2026-12-27 用户反馈（基准 `dsh-arknights-skins` 的 `--rl-paper`）。
 - **色彩引擎缓存**：`/vendor-v2/VCPColorEngine.js` 与 `vcp-engine-v1.js` 同走 `VENDOR_NO_STORE`（no-store），客户端 `ensureColorEngine` 的脚本 URL 带 `?v=2026-12-27` 版本串，绕过已经落进浏览器缓存的旧 URL；未知 preset 带 `audit.unknownPreset` 标记并 console.warn，不再静默回落通用色板（旧引擎不认 rhine-lab → 通用色板 → 六色变量全缺失 → 字色发白）。

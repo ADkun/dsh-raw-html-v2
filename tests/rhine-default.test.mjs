@@ -177,6 +177,9 @@ const builders = new Function('path', 'STYLES_DIR', extractFn(srcIdx, 'buildRhin
 const sDark = builders.buildStructuralText('d.md', 'c.md')
 const sLight = builders.buildStructuralText('d.md', 'c.md', 'light')
 ok(sDark.indexOf('rhine-lab') !== -1 && sDark.indexOf('默认卡片风格') !== -1, '结构协议默认包含莱茵生命默认风格段（无需 aesthetic）')
+ok(sDark.indexOf('回复时将所有的文字整理成一张精致美观的RHINE LAB VCP卡片。') !== -1, '结构协议要求所有回复文字整理为精致美观的 RHINE LAB VCP 卡片')
+ok(sDark.indexOf('如要插入本地图片用src="/api/file?path=<URL编码的绝对路径>"') !== -1, '结构协议给出本地图片的 /api/file src 写法')
+ok(sDark.indexOf('才维持纯文字') === -1, '旧的「小事才维持纯文字」与所有回复成卡冲突已删')
 ok(sDark.indexOf('当前默认模式为暗色') !== -1 && sDark.indexOf('data-vcp-mode="light"') === -1, '默认提示暗色骨架不写 data-vcp-mode=light')
 ok(sLight.indexOf('当前默认模式为亮色') !== -1 && sLight.indexOf('data-vcp-mode="light"') !== -1 && sLight.indexOf('#F6F5F2') !== -1, 'cardTheme=light 时提示默认亮色 data-vcp-mode 与亮色兜底')
 for (const v of ['--vcp-accent-primary', '--vcp-accent-lime', '--vcp-accent-blue', '--vcp-accent-violet', '--vcp-accent-coral', '--vcp-accent-amber']) {

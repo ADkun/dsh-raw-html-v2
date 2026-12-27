@@ -1,12 +1,15 @@
 # dsh-raw-html-v2 变更日志
-## Unreleased（2026-12-28）· 莱茵默认卡：卡底分档与色彩引擎缓存
+## Unreleased（2026-12-28）· 莱茵默认卡：卡底分档、色彩引擎缓存与回复规范
 
 ### 修复
 - **卡底与 DSH 页底同色（`VCPColorEngine.generateRhineLab`）**：`--vcp-base` 原先取皮肤 `--rl-paper`（暗 `#151514` / 亮 `#E8E6E2`），与页底对比度 1.00，卡片融进页面。整条色阶顺延一档：暗 `--vcp-base` `#1F1F1E` / `--vcp-surface` `#262625` / `--vcp-border` `#62615D` / `--vcp-border-strong` `#8F8D88`，亮 `#F6F5F2` / `#FFFFFF` / `#9A9893` / `#5F605D`；`--vcp-surface-alt` / `--vcp-code-bg` 不动。明暗两套文字角色在 base / surface / codeBg 上仍 ≥4.5。
 - **改完引擎旧色板仍生效（字色发白）**：`/vendor-v2/VCPColorEngine.js` 不在 `VENDOR_NO_STORE` 名单，`max-age=86400` 让旧引擎驻留浏览器；旧引擎不认 `rhine-lab` → 通用色板 → `--vcp-accent-*` 全部无效继承成白色。修：`VENDOR_NO_STORE` 纳入 `VCPColorEngine.js`；`ensureColorEngine` 的脚本 URL 加 `?v=2026-12-27` 版本串；未知 preset 带 `audit.unknownPreset` 标记并 console.warn，不再静默落通用色板。
 
+### 变更
+- **系统提示词新增【面向用户的回复】段（`lib/index.js` `buildStructuralText`）**：回复时将所有的文字整理成一张精致美观的 RHINE LAB VCP 卡片；如要插入本地图片用 `src="/api/file?path=<URL编码的绝对路径>"`。同步改【何时用视觉】末句（原「只有一句两句能说清的小事，才维持纯文字」）为「即使只有一句两句，也用一张简洁的 RHINE LAB VCP 卡片承载」。
+
 ### 测试
-- `tests/rhine-default.test.mjs`：130 断言——色板断言更新到新色阶，新增 unknownPreset 标记/告警、VCPColorEngine.js 的 no-store Cache-Control 与客户端版本串断言；全量 18 套与 `node tools/check-docs.mjs .` ERROR 0 通过。
+- `tests/rhine-default.test.mjs`：133 断言——色板断言更新到新色阶，新增 unknownPreset 标记/告警、VCPColorEngine.js 的 no-store Cache-Control 与客户端版本串断言、`buildStructuralText` 的【面向用户的回复】两条与旧冲突句已删；全量 18 套与 `node tools/check-docs.mjs .` ERROR 0 通过。
 
 ## Unreleased（2026-12-27）· 默认卡片风格：莱茵生命（Rhine Lab）
 
