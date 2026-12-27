@@ -32,3 +32,4 @@ updated: 2026-12-28
 - 用户答 Q14 是，并追加：在插件注入的系统提示词最后面加 `\n\n> 你必须始终遵循《VCP视觉协议》`。只在 render 开启的注入段末（结构段 + 可选额外风格 + 可选风格锁定之后）加；DISABLED_TEXT 不加。
 - 已执行：18/18 测试通过（node --check lib/client.js；node tools/check-docs.mjs . ERROR 0）；新增 check-docs 的 DUPLICATE 机检（顶层六文重复句 + buildStructuralText 三重复短语）。
 - 复核（2026-12-28）：两枚零上下文子代理 + 本机 apply 探针复验全过；修正 stylesDir 连接（552 字）、回填 C0 输出纪律、补 rhine 公约继承、删假字体脚本引用、清 CHANGELOG 孤儿 dk 卡；dk.check 一致。
+- 复核补（2026-12-28）：精简删掉的 DESIGN §0.0 26 行字体别名表是 parseFontAliasMap 的运行时数据源（被删会让 list-fonts 的 aliasMap 为空，Lanxi-* 无法自动注册）——已恢复原表并加 26 条真实表断言。

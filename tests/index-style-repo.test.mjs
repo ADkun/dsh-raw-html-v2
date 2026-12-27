@@ -27,6 +27,11 @@ let pass = 0, fail = 0; function ok(c, l) { if (c) pass++; else { fail++; consol
   const m = parseFontAliasMap(d);
   ok(m["Lanxi-Hei"] === "Lanxi-Hei.ttf", "parseFontAliasMap 解析 Lanxi-Hei");
   ok(m["Lanxi-Song"] === "sub/Lanxi-Song.woff2", "parseFontAliasMap 解析 Lanxi-Song"); }
+{ const real = readFileSync(join(__dirname, "..", "DESIGN.md"), "utf8");
+  const m = parseFontAliasMap(real);
+  ok(Object.keys(m).length === 26, "DESIGN.md 字体别名表有 26 条（parseFontAliasMap 真实数据源）");
+  ok(m["Lanxi-HeiTiBold"] === "Lanxi-HeiTiBold.woff2", "真实表含 Lanxi-HeiTiBold 路径");
+  ok(m["Lanxi-狂派手书"] === "新增-2026-08-28/Aa狂派手书.woff2", "真实表含狂派手书特殊路径"); }
 
 // buildStyleMd
 { const md = buildStyleMd({ name: "测试风格", slug: "test", scene: "散文", tags: "标签甲", colorStr: "#fff", fontLine: "正文：A" });
