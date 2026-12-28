@@ -206,7 +206,8 @@ for (const v of ['--vcp-accent-primary', '--vcp-accent-lime', '--vcp-accent-blue
   ok(sDark.indexOf(v) !== -1, '提示词包含语义色变量 ' + v)
 }
 ok(sDark.indexOf('禁止全卡所有重点只用同一种颜色') === -1, '提示词不再强迫多色齐用')
-for (const token of ['--vcp-line', '--vcp-chip', 'var(--vcp-base,#1F1F1E)', 'border:0', '不编造']) {
+ok(sDark.indexOf('数字不整排染蓝') === -1 && sDark.indexOf('数值不染色') === -1, '提示词已解除数值与辅色的过度禁色（允许蓝标关键指标）')
+for (const token of ['--vcp-line', '--vcp-chip', 'var(--vcp-base,#1F1F1E)', 'border:0', '不编造', '主色统领与语义辅色', 'color-mix(in srgb,var(--vcp-accent-violet)', '不逐行轮换颜色']) {
   ok(sDark.indexOf(token) !== -1, '暗色提示词包含新规则要素 ' + token)
 }
 ok(sLight.indexOf('var(--vcp-base,#F6F5F2)') !== -1, '亮色提示词根背景使用 var(--vcp-base,#F6F5F2)')
@@ -297,6 +298,22 @@ sbWin.__vcpColor = VCPColorEngine
   const tEl = found.find((x) => x.tagName === 'table')
   const dEl = found.find((x) => x.tagName === 'td')
   ok(tEl && tEl.style.display === 'table' && dEl && dEl.style.overflowWrap === 'anywhere', '端到端 render：莱茵表格 display=table 且 td overflowWrap=anywhere')
+
+  const docMd = readFileSync(join(ROOT, 'styles/rhine-lab.md'), 'utf8')
+  const skA = docMd.split('```html').slice(1).map((s) => s.split('```')[0].trim()).find((s) => s.indexOf('id="vcp-root"') !== -1 && s.indexOf('border:0') === -1)
+  const styleCss = (skA.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || ''
+  const clsSet = new Set([...styleCss.matchAll(/\.([A-Za-z_][A-Za-z0-9_-]*)/g)].map((m) => m[1]))
+  const colored = []
+  const walkColor = (n) => {
+    if (!n || typeof n !== 'object') return
+    const st = (n.props && n.props.style) || {}
+    if (typeof st.color === 'string' && st.color.indexOf('--vcp-accent-blue') !== -1) colored.push(st.color)
+    const ch = n.children || (n.props && n.props.children)
+    if (Array.isArray(ch)) ch.forEach(walkColor)
+    else if (ch && typeof ch === 'object') walkColor(ch)
+  }
+  walkColor(stable.render(skA, false))
+  ok(clsSet.size <= 12 && colored.length >= 1 && skA.indexOf('color-mix(in srgb,var(--vcp-accent-violet)') !== -1 && !/#vcp-root \.num\{[^}]*color:/.test(styleCss) && !/\n\s*\n/.test(skA), 'A 骨架演示语义辅色与淡底芯片，.num 类不锁 color 以便行内改色生效且类选择器 ≤12、无空行（实测类数 ' + clsSet.size + '）')
 }
 
 console.log('rhine-default: ' + pass + ' passed, ' + fail + ' failed')

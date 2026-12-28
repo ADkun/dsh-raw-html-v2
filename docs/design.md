@@ -46,7 +46,7 @@ last_reviewed: 2026-12-28
 
 ### 默认卡片风格：莱茵生命（rhine-lab）
 未指定其他风格时默认莱茵生命，暗色默认；亮色由对话指定或配置 `raw-html-v2.cardTheme=light`，对话指定优先。
-- `lib/index.js` 的 `buildRhineDefaultText(cardTheme)` 拼进 `buildStructuralText`：render 开启即常驻，不依赖 aesthetic。提示词规定单主强调（默认橙 `--vcp-accent-primary` 作唯一主强调，绿/红仅标真实通过/失败状态，蓝主用于下划线链接，紫/琥珀仅少量分类或待定标签）、行内根背景写 `var(--vcp-base,兜底色)` 不写死 hex、不编造档案编号与假状态。
+- `lib/index.js` 的 `buildRhineDefaultText(cardTheme)` 拼进 `buildStructuralText`：render 开启即常驻，不依赖 aesthetic。提示词规定主色统领与语义辅色（橙 `--vcp-accent-primary` 作叙事主色，蓝管数据/关键数值与链接、紫管分类标签、琥珀管参数/阈值/待定、绿红管真实状态与正负趋势；同屏 2~4 类彩色角色、正文句子与常规数字保持墨色、不逐行换色，小标签可用 `color-mix` 15% 淡底芯片）、行内根背景写 `var(--vcp-base,兜底色)` 不写死 hex、不编造档案编号与假状态。
 - 双档容器：A 标准卡（默认，外框 `--vcp-border` + 内线 `--vcp-line`）与 B 短答轻刊头卡（短答用，根显式 `border:0;background:transparent` 抵消引擎基座默认外框与底色，顶部 48px 橙条刊头）。可选借件：小型反白墨标、阈值标尺 SVG、规格行点引导线。
 - `VCPColorEngine.PRESETS['rhine-lab']` 与 `generateRhineLab(dark)`（`assets/vendor/VCPColorEngine.js`）是策展固定色板，流式重建逐字节恒定；发 `--vcp-*` 与六色强调变量，含双极线 `--vcp-line`（内线发丝，暗 `#353432` / 亮 `#E1DFDA`）/ `--vcp-border`（外框，暗 `#4A4946` / 亮 `#C9C7C2`）与 `--vcp-chip`（行内 code 底），文字在 base / surface / codeBg 上对比度 ≥4.5。
 - `chromeForProps`（`assets/vendor/vcp-engine-v1.js`）对 rhine-lab 默认直角 0px 与 RL Inter 字族栈；非 rhine-lab 预设保持 16px 圆角不变。
