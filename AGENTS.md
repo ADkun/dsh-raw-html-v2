@@ -22,7 +22,7 @@ node tools/check-docs.mjs .                    # 文档机检
 2. `assets/vendor/vcp-engine-v1.js` 归本仓维护，可改；改后必须 `node tests/engine-smoke.test.mjs` 全绿 + 真机（出卡会话）不回归。
 3. 改 `lib/client.js` 必须 `node --check` 通过 —— 语法错误会使 slot 崩溃、整条消息退回源码。
 4. 文档引用一律用「文件 + 符号名」作锚，禁止写行号 —— 行号是派生坐标，一改就静默指错。
-5. **推送只认地址：`https://github.com/ADkun/dsh-raw-html-v2`**（本机远端名是 `origin`，没有 `fork` 远端）。`git remote -v` 里没有这个地址就不要推；`plolpl789/dsh-raw-html-v2` 属原作者，无写权限。
+5. **推送只认地址：`https://github.com/ADkun/dsh-raw-html-v2`**（远端名可能变动，先用 `git remote -v` 查该地址当前对应的远端名，不要默认叫 `origin`）。`git remote -v` 里没有这个地址就不要推；`plolpl789/dsh-raw-html-v2` 属原作者，无写权限。
 
 ## Quality Gates
 | 检查项 | 载体 | 期望结果 |
