@@ -2,15 +2,16 @@
 kind: decision
 status: confirmed
 topic: rhine-default-style
-sources: 用户 2026-12-27 /prototype 需求 → 2026-12-28 确认按推荐修复「参考莱茵生命皮肤设计默认 VCP 卡片样式，暗色默认、亮色可选，不要所有重点色单调一致，保留代码高亮」；用户 2026-12-28 指示（raw-html 系统提示词加【面向用户的回复】两条）；styles/rhine-lab.md；lib/index.js buildRhineDefaultText / buildStructuralText；assets/vendor/VCPColorEngine.js generateRhineLab；tests/rhine-default.test.mjs
-updated: 2026-12-28
+sources: 用户 2026-12-28 确认莱茵默认、2026-12-29 指示 {字体} 保留占位符与「采用推荐组合」；提交 25cedeb、8d35621；lib/index.js buildRhineDefaultText / buildStructuralText；assets/vendor/VCPColorEngine.js generateRhineLab；assets/vendor/vcp-engine-v1.js guardChildren / applyColorVars；docs/design.md「默认卡片风格：莱茵生命（rhine-lab）」；styles/rhine-lab.md；tests/rhine-default.test.mjs（154 断言）
+updated: 2026-12-29
 ---
 
-**结论**：dsh-raw-html-v2 默认卡片风格定为莱茵生命 `rhine-lab`（暗色 `--vcp-base #1F1F1E` 默认、`data-vcp-mode="light"` 亮色 `#F6F5F2` 可选；2026-12-28 色阶整体顺延一档，卡底不再等于 DSH 页底 `--rl-paper`），采用六色语义分工（橙/荧光绿/蓝/紫/珊瑚/琥珀）而非单一强调色，并配套专属代码高亮。用户明确指定其他风格或锁定 preferredStyle 时从其指定。
+**结论**：dsh-raw-html-v2 默认卡片风格为莱茵生命 `rhine-lab`，自提交 8d35621（引擎前置修复 25cedeb）起默认主题采用「单主强调 + 双极线 + A/B 双档容器」，放弃原先「六色同屏分工」路线；亮色切换与表格行宽塌陷已同步根治并有回归测试。
 
-- **注入路径**：默认协议段由 `buildRhineDefaultText(cardTheme)` 拼入 `buildStructuralText`——`render` 开启即注入，不依赖 `aesthetic` 开关（本机 aesthetic=false）。配置 `raw-html-v2.cardTheme`（默认 dark）只改协议默认提示，对话中用户当次指定优先。
-- **色彩与代码**：`VCPColorEngine.generate({movement:"rhine-lab",mode})` 返回策展固定 hex（`generateRhineLab`），`vcp-engine-v1` 给 rhine 默认 `borderRadius:0px` 与 RL Inter 字体栈。`vcpHealCardCode` 靠根/祖先的 `data-vcp-preset="rhine-lab"`、`data-vcp-code="rhine"` 或内联 `--vcp-accent-lime` 选用 `vcpCodePalette(theme,"rhine")`——必须认内联 `--vcp-accent-lime`，因为 `applyColorVars` 注入后会删掉 `dataset.vcpPreset`。
-- **装饰铁律**：莱茵母题（小方块、角标）必须用真实元素或内联 SVG，禁 `content:`（渲染器剥离）。
-- **色阶与缓存（2026-12-28 已修）**：`generateRhineLab` 的 base/surface/border 顺延 `--rl-sheet` 一档（暗 #1F1F1E / #262625 / #62615D，亮 #F6F5F2 / #FFFFFF / #9A9893；borderStrong #8F8D88 / #5F605D）；`VCPColorEngine.js` 与 `vcp-engine-v1.js` 同走 `VENDOR_NO_STORE`，`ensureColorEngine` URL 带 `?v=2026-12-27`，未知 preset 打 `audit.unknownPreset` 并 console.warn。
-- **回复规范（2026-12-28）**：`buildStructuralText` 新增【面向用户的回复】段——「回复时将所有的文字整理成一张精致美观的RHINE LAB VCP卡片。」「如要插入本地图片用src="/api/file?path=<URL编码的绝对路径>"」；【何时用视觉】末句「只有一句两句能说清的小事，才维持纯文字」改为「即使只有一句两句，也用一张简洁的 RHINE LAB VCP 卡片承载」。
-- **复核方式**：`node tests/rhine-default.test.mjs`（133 断言）+ 全量 18 套 `tests/*.test.mjs` 全绿 + `node tools/check-docs.mjs .` ERROR 0。
+- **用色与线条**：全卡一个主强调（默认橙 `--vcp-accent-primary`），绿/红只标真实通过/失败或异常，蓝用于下划线链接，数字用墨色 `tabular-nums`；六强调变量仍由引擎全下发。内部发丝线 `--vcp-line`（暗 `#353432` / 亮 `#E1DFDA`），外框 `--vcp-border` 改 `#4A4946` / `#C9C7C2`，新增行内代码底 `--vcp-chip`。决策理由：旧 `--vcp-border #62615D` 对底 2.66:1 且提示词明令禁止单色导致彩线抢焦点，违背 `styles/_BASELINE.md`「吝啬即重量」。
+- **双档容器与元信息**：A 标准卡（外框 + 可选四角 `<i>` 定位标）为主默认；B 短答轻刊头卡用于一两句问答，根显式写 `border:0;background:transparent`（不写会被引擎基座补默认框）配 48px 橙条刊头。C 的小反白墨标、阈值标尺、点引导线只作可选借件，不整栏反白。提示词明令不编造 `FILE NO.` 假编号、状态诚实（不挂假 RUNNING）。骨架规范见 `styles/rhine-lab.md`（A 类选择器 12 个、CSS 25 行，无 `content:`、无空行）。
+- **亮色模式与引擎契约**：根行内背景写 `background:var(--vcp-base,#1F1F1E)`（亮色对话加 `data-vcp-mode="light"`，兜底 hex 同步换亮，严禁写死 hex）。`applyColorVars` 仍删 `dataset.vcpPreset`（代码高亮靠残留 `--vcp-accent-lime` 识别莱茵色板），但保留 `data-vcp-mode` 供卡内属性选择器使用。`generateRhineLab` 的 `map` 值必须全是 hex（`hexToOklch` 遍历全表），改 `VCPColorEngine.js` 后必须 bump `lib/client.js` 的 `VCP_COLOR_ENGINE_URL` 版本串（现为 `?v=2026-12-29`）。
+- **表格 guard 契约**：`guardChildren` 对 table 缺省补 `display:table` + `width/maxWidth:100%`，不在 table 上加默认 `overflow-x`；`td/th` 默认 `overflowWrap:anywhere`，nowrap/pre 补 `overflow:hidden` + `maxWidth:40em`，均不覆盖显式内联。教训（Chrome 隔离 iframe 实测）：table 用 `display:block` 会让匿名表盒收缩行宽；给 `thead,tbody` 设 `display:table` 会让表头与表体各自成表导致列错位（实测偏 71.1px），不可再用该写法。
+- **注入与测试约定**：默认协议段由 `buildRhineDefaultText` 拼入 `buildStructuralText`（不依赖 `aesthetic`）；`{字体}` 占位符按用户要求继续原样保留。两个测试文件在 `require('react')` 前设 `process.env.NODE_ENV = 'production'`（与 `card-chrome` 同约定），否则 React 开发构建冻结 `props` 使引擎原地补 `style` 失败。`tests/engine-smoke.test.mjs` 已修复「断言失败仍 exit 0」的假绿，按 `failCount` 非零退出。
+- **复核方式**：`node --check lib/client.js`；`node tests/scope-selfcheck.test.mjs`；全部 19 套 `tests/*.test.mjs` exit 0（`rhine-default` 154 通过、`engine-smoke` 23 通过且 0 `✗`）；`node tools/check-docs.mjs .` ERROR 0；真 Chrome 实测记录与截图在 `_tmp/rhine-aesthetic/live-verify-results.json` 与 `shots/prod-*.png`（脚本 `verify-live.cjs`）。两个旧缺陷 finding（亮色行内背景冲突、表格 display:block 塌陷）已随代码修复与权威文档覆盖删除。
+- **原型与落地边界**：原型 `_tmp/rhine-aesthetic/index.html` 与截图属 `_tmp/` 过程件，清理不影响生产。本地两个 commit 尚未 push（按远端地址红线仅可推 `origin` = `https://github.com/ADkun/dsh-raw-html-v2`）。已开会话需刷新页面重载插件脚本与新提示词后才用新风格。
