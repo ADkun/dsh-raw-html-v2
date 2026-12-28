@@ -10,6 +10,7 @@ last_reviewed: 2026-12-28
 ## 用例总表
 作用域不变量（I1–I5）：I1–I4 落在 `tests/scope-selfcheck.test.mjs`，I5（memo 键消息级唯一）落在 `tests/settle-cache.test.mjs`。
 热窗不变量（I6 自愈绑定 / I7 同步首屏）：落在 `tests/hot-window.test.mjs`。
+卡根基座注入（I8 所有返回卡根的路径都经 injectRootChrome）：落在 `tests/card-chrome.test.mjs`。
 
 | 用例ID | 对象 | 断言内容 | 对应不变量 | 载体 |
 |---|---|---|---|---|
@@ -38,12 +39,20 @@ last_reviewed: 2026-12-28
 | HW6 | 热窗 | dispose 断开；dispose 后 ensure 重建 | I6 | [机检] |
 | HW7 | 热窗 | 隐藏 / 未落版（高 0）不做几何升级，交 IO | I7 | [机检] |
 | HW8 | 热窗 | 有 scroller 时 root 指向它、rootMargin 含半径 | I6 | [机检] |
+| CC1 | 对照 | 非流式 fullRender → 卡根带 --vcp-base/--vcp-accent-primary + max-width:920px | I8 | [机检] |
+| CC2 | 对照 | 流式半截→闭合帧（F.open 命中 fullRender）→ 卡根带色板 | I8 | [机检] |
+| CC3 | v1 引擎 | 引擎 F 为空时完整卡以 streaming 渲染（顶层闭合块 outer 路径）→ 卡根仍带色板与版心 | I8 | [机检] |
+| CC4 | v1 引擎 | 双消息交错（他卡非流式渲染重置 F）后本卡下一流式帧 → 带色板 | I8 | [机检] |
+| CC5 | v1 引擎 | 尾随 `<style>` 兄弟卡流式闭合后的下一帧 → 卡根带色板 | I8 | [机检] |
+| CC6 | 源码接线 | render() 的 outer 提交路径调用 injectRootChrome | I8 | [机检] |
+| CC7 | 变异反证 | 去掉 outer 注入后同一场景重新丢色板（修复承重） | I8 | [机检] |
 
 ## 其他回归套件
 | 套件 | 断言对象 | 命令 |
 |---|---|---|
 | engine-smoke | v1 引擎半截→闭合流式帧、uid 作用域化、跨帧 ref 复用 | `node tests/engine-smoke.test.mjs` |
 | engine-guard-regression | 引擎 open-tag 守卫承重反证：源码含新守卫/不含旧短路 + 变异回退后重现 uid 错位（vcpScopeOk false） | `node tests/engine-guard-regression.test.mjs` |
+| card-chrome | 卡根基座/色板注入：流式顶层闭合块（outer）路径补 injectRootChrome——空状态完整卡流式帧 / 双消息交错 / 卡尾 style 兄弟卡 / 源码接线 / 变异反证（去掉注入即丢色板） | `node tests/card-chrome.test.mjs` |
 | group-part | assistant-step 分组：groupPart=reasoning/response/缺失三种过滤与 running 跟随 | `node tests/group-part.test.mjs` |
 | rpc-fallback | Host RPC 兜底：探测三态、wire 信封、状态码、来源校验 | `node tests/rpc-fallback.test.mjs` |
 | safe-dom-post | Bot DOM 后处理：非卡零改动/卡替换/原子回退、跨节点缝合、B1/B2 误判 0 渲染 | `node tests/safe-dom-post.test.mjs` |

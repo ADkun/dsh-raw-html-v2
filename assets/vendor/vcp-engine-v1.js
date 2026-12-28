@@ -1148,7 +1148,13 @@
       tailFrom = r.innerTail >= 0 ? r.innerTail : v.length
     } else {
       r = scan(v, F.src.length, false)
+      var outerFrom = F.outer.length
       commit(r.outer, F.outer)
+      // 2026-12-28 修复「回复结束卡片变黑白、刷新才恢复」：顶层闭合块（整卡已在本帧闭合、
+      // 引擎 F 为空时的 outer 路径）走 parseFrag 直出、不经 fullRender → 必须补
+      // injectRootChrome（--vcp-* 色板 + applyRootGuard 版心），否则返回的卡根是「裸根」
+      // （无色板变量、无 920px 版心），并被客户端 settle 复用缓存冻结。
+      for (var oci = outerFrom; oci < F.outer.length; oci++) injectRootChrome(F.outer[oci].el)
       if (r.open) {
         F.open = r.open
         var o = parseOpen(r.open.raw)

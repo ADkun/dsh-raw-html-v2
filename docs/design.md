@@ -25,6 +25,10 @@ last_reviewed: 2026-12-28
 - I1：一张卡内 N == M；容器或样式其一不存在时视为一致。
 - I2：作用域 uid 只由引擎 `scopeVcp` 分配；客户端禁止改写或伪造 uid。
 
+### 卡根基座注入（injectRootChrome）
+卡根的 `--vcp-*` 色板变量（`chromeForProps`）与版心/基座兜底（`applyRootGuard`）由引擎 `injectRootChrome` 注入到根元素的 `props.style`。色板只由它这一条路下发（模型只写 `data-vcp-preset` 声明，不写 hex）。
+- I8：任何返回卡根元素的引擎路径都经 `injectRootChrome`——`fullRender`、流式 `F.open` 分支、以及流式顶层闭合块（`F.outer`）提交处。缺任一路 → 该帧卡根是「裸根」（无色板、无 920px 版心），被客户端 settle 复用缓存冻结后整卡变黑白，只有刷新（fullRender）恢复。
+
 ### settle 复用缓存（createSettleCache 深 module）
 `createSettleCache(max)`：get / set / drop / clear / size；`key → { html, el }`，上限 `VCP_SETTLE_MEMO_MAX`（16），LRU。
 - I3：仅当 `hit.html === rawHtml && el 非空 && vcpScopeOk(el)` 才复用；否则 drop 并全新渲染。
