@@ -8,7 +8,7 @@
 // 运行：node tests/engine-smoke.test.mjs
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import path from 'node:path'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
@@ -16,6 +16,8 @@ const require = createRequire(import.meta.url)
 const { JSDOM } = require('jsdom')
 const dom = new JSDOM('<!doctype html><html><body></body></html>')
 const { window: domWindow, DOMParser, Node } = dom.window
+// 与浏览器生产 bundle 一致加载 React（开发构建会 freeze element.props，导致引擎 guardChildren 原地补 style 静默失败；同 card-chrome 测试约定）
+process.env.NODE_ENV = 'production'
 const React = require('react')
 
 // ---- 1. 从 client.js 提取 vc/hp 真实实现 ----
@@ -89,7 +91,8 @@ if (!stable || typeof stable.render !== 'function') { console.error('✗ 引擎�
 console.log('  ✓ 引擎经 vm(new Function 同构) 加载成功')
 
 let pass = 0
-function ok(cond, label) { if (cond) { pass++; console.log('  ✓ ' + label) } else console.log('  ✗ ' + label) }
+let failCount = 0
+function ok(cond, label) { if (cond) { pass++; console.log('  ✓ ' + label) } else { failCount++; console.log('  ✗ ' + label) } }
 
 // ---- 3. 流式帧序列 ----
 const f1 = '<div id="vcp-root" style="background:#0a2540;font-family:Lanxi-HeiTi,serif"><h3 style="color:#fff">欢迎</h3>'
@@ -168,5 +171,42 @@ const iframeBad = stable.render('<div id="vcp-root"><iframe src="javascript:aler
 const badEls = collectEls(iframeBad)
 ok(!badEls.some(n => n.type === 'iframe' || n.tag === 'iframe'), 'javascript: iframe 丢弃')
 
-console.log('\n结果: ' + pass + ' 通过')
-process.exit(0)
+// ---- 8. 表格 guard 与 data-vcp-mode 保留（2026-12-29）----
+await import(pathToFileURL(path.resolve(HERE, '../assets/vendor/VCPColorEngine.js')).href)
+const VCPColorEngine = globalThis.VCPColorEngine || globalThis.__vcpColor
+sandboxWindow.__vcpColor = VCPColorEngine
+sandboxWindow.VCPColorEngine = VCPColorEngine
+sandboxWindow.getComputedStyle = (el) => domWindow.getComputedStyle(el)
+const tagOf = (n) => (n && ((typeof n.type === 'string' && n.type) || n.tag)) || ''
+const findAll = (rootNode, tag) => collectEls(rootNode).filter((n) => tagOf(n) === tag)
+
+{
+  const tRes = stable.render('<div id="vcp-root" data-vcp-preset="rhine-lab"><div style="overflow-x:auto"><table><thead><tr><th>参数</th></tr></thead><tbody><tr><td>a</td></tr><tr><td style="white-space:nowrap">b</td></tr></tbody></table></div></div>', false)
+  const t = findAll(tRes, 'table')[0]
+  const tds = findAll(tRes, 'td')
+  const tStyle = (t && t.props && t.props.style) || {}
+  ok(t && tStyle.display === 'table' && tStyle.width === '100%' && tStyle.maxWidth === '100%' && !tStyle.overflowX, '默认 table 补 display:table + width/maxWidth:100%，不强加 overflowX')
+  ok(tds[0] && tds[0].props.style && tds[0].props.style.overflowWrap === 'anywhere', '普通 td 默认补 overflowWrap=anywhere')
+  ok(tds[1] && tds[1].props.style && tds[1].props.style.maxWidth === '40em' && tds[1].props.style.overflow === 'hidden', 'nowrap td 补 maxWidth=40em 与 overflow=hidden')
+}
+{
+  const tRes = stable.render('<div id="vcp-root"><table style="display:block;overflow-x:auto"><tbody><tr><td style="overflow-wrap:break-word">x</td></tr></tbody></table></div>', false)
+  const t = findAll(tRes, 'table')[0]
+  const td = findAll(tRes, 'td')[0]
+  const tStyle = (t && t.props && t.props.style) || {}
+  ok(t && tStyle.display === 'block' && tStyle.overflowX === 'auto', '显式 table display:block + overflow-x:auto 不被引擎覆盖')
+  ok(td && td.props.style && td.props.style.overflowWrap === 'break-word', '显式 td overflow-wrap 不被覆盖')
+}
+{
+  const el = domWindow.document.createElement('div')
+  el.setAttribute('data-vcp-preset', 'rhine-lab')
+  el.setAttribute('data-vcp-mode', 'light')
+  domWindow.document.body.appendChild(el)
+  sandboxWindow.__vcpMath.applyColorVars(el)
+  ok(el.getAttribute('data-vcp-mode') === 'light' && el.getAttribute('data-vcp-preset') === null, 'applyColorVars 清理 data-vcp-preset 但保留 data-vcp-mode="light"')
+  ok(el.style.getPropertyValue('--vcp-base') === '#F6F5F2', 'applyColorVars 亮色下发 --vcp-base=#F6F5F2')
+  domWindow.document.body.removeChild(el)
+}
+
+console.log('\n结果: ' + pass + ' 通过, ' + failCount + ' 失败')
+process.exit(failCount ? 1 : 0)

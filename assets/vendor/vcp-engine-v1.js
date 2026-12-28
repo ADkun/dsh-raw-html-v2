@@ -9,7 +9,7 @@
  *   - 资源收敛：img max-width（大图不撑版）· svg 块级化限宽 · transform 动画
  *     自动补 transform-box:fill-box（旋转/缩放不飘走）
  *   - 自愈层全树覆盖：根/子容器 box-sizing · table/pre 溢出防护 · 表格防撑破
- *     组合拳（width:100% + nowrap 单元格裁剪）· 缺背景补纸色底
+ *     组合拳（display:table 共享列网格 + td/th 任意折行 + nowrap 限宽裁剪）· 缺背景补纸色底
  *   - v6.33 自愈层再添：字体链继承兜底（未声明字体的元素强制继承根容器字体——
  *     防皮肤劫持导致字符级 fallback 字面率不一，如「登陆」显小；根容器字体链
  *     CSS 锁定 + 常用文字标签逐条 inherit，双保险，不依赖 :where()）
@@ -741,8 +741,9 @@
 
   // ---- 子容器布局防崩（v6.23）：递归补 box-sizing + 表格/代码块溢出防护 ----
   // 递归遍历新增块 vdom，只对「块级/容器标签 + 设了宽类样式」的元素补
-  // box-sizing:border-box（width:100% + padding 不再出框）；table 块级化 +
-  // 横向滚动（防表格撑破版面）；pre 代码块限宽 + 横向滚动（防长代码撑破）。
+  // box-sizing:border-box（width:100% + padding 不再出框）；table 保持 display:table
+  // 共享列网格 + width:100% 限宽，单元格 overflow-wrap:anywhere / nowrap 限宽裁剪防撑破；
+  // 横向滚动由外层 overflow-x:auto 容器承担；pre 代码块限宽 + 横向滚动（防长代码撑破）。
   // 缺失才补、不覆盖显式意图；只作用于新增块，每帧微秒级。
   var GUARD_TAGS = { div:1, section:1, article:1, header:1, footer:1, main:1, aside:1, nav:1, ul:1, ol:1, li:1, table:1, tr:1, td:1, th:1, form:1, figure:1, figcaption:1, blockquote:1, pre:1, p:1 }
   // SVG 自愈（v6.24）：svg 根限宽等比（防超大图撑破版面）；带 transform 动画的
@@ -773,22 +774,29 @@
     }
     if (GUARD_TAGS[tag]) {
       if (tag === 'table') {
-        // 表格防撑破组合拳（v6.29）：display:block 块级化 + width:100% 强制表格宽
-        // = 容器宽（不再由内容决定）+ max-width 上限 + overflow-x 滚动。
-        // 只加 display:block/overflow 不够——nowrap 单元格会把表格布局撑宽溢出。
+        // 表格防撑破组合拳（2026-12-29 修正）：保持 display:table（同一共享列网格、
+        // thead/tbody 不错位；display:block 会退化为匿名 shrink-wrap 表盒）。width:100% +
+        // max-width:100% 限宽，不在 table 上默认 overflow-x（滚动交给外层容器，由单元格折行/裁剪防撑破）。
         if (!st) st = props.style = {}
-        if (!st.display) st.display = 'block'
+        if (!st.display) st.display = 'table'
         if (!st.width) st.width = '100%'
         if (!st.maxWidth) st.maxWidth = '100%'
-        if (!st.overflowX) st.overflowX = 'auto'
       } else if (tag === 'pre') {
         // pre 即使无内联 style 也补溢出防护（嵌套深卡无样式代码块同样兜住）
         if (!st) st = props.style = {}
         if (!st.overflowX) st.overflowX = 'auto'
         if (!st.maxWidth) st.maxWidth = '100%'
-      } else if (st && (tag === 'td' || tag === 'th') && (st.whiteSpace === 'nowrap' || st.whiteSpace === 'pre')) {
-        // nowrap/pre 单元格：内容裁剪防画出表格（配合表格滚动查看）
-        if (!st.overflow) st.overflow = 'hidden'
+      } else if (tag === 'td' || tag === 'th') {
+        if (!st) st = props.style = {}
+        if (st.whiteSpace === 'nowrap' || st.whiteSpace === 'pre') {
+          // nowrap/pre 单元格：限宽 + 内容裁剪防撑破表格（配合外层滚动查看）
+          if (!st.overflow) st.overflow = 'hidden'
+          if (!st.maxWidth) st.maxWidth = '40em'
+        } else if (!st.overflowWrap) {
+          // 普通单元格：长串无空格文本任意折行，不撑破共享列网格（不覆盖显式声明）
+          st.overflowWrap = 'anywhere'
+        }
+        if (!st.boxSizing && (st.width || st.minWidth || st.maxWidth || st.display)) st.boxSizing = 'border-box'
       } else if (st && !st.boxSizing && (st.width || st.minWidth || st.maxWidth || st.display)) {
         // 其余设宽容器：缺失才补 box-sizing（无 style 或无宽不干预）
         st.boxSizing = 'border-box'
@@ -1747,7 +1755,8 @@
   }
 
   // DOM 层幂等注入（挂载 ref 触发）：dataset 声明 → --vcp-* + 基座；引擎未就绪时
-  // 清标记返回，下帧重试。数据声明（data-vcp-*）用后即删，DOM 保持干净。
+  // 清标记返回，下帧重试。数据声明（data-vcp-*）除 data-vcp-mode 外用后即删；
+  // data-vcp-mode 保留在 DOM 上，供卡内 CSS [data-vcp-mode=...] 选择器与状态检查继续使用。
   function applyColorVars(el) {
     if (!el || el.nodeType !== 1 || !el.dataset) return
     if (F.colored && F.colored.has(el)) return
@@ -1802,7 +1811,6 @@
         delete el.dataset.vcpPreset
         delete el.dataset.vcpMovement
         delete el.dataset.vcpSoul
-        delete el.dataset.vcpMode
         delete el.dataset.vcpAccent
         delete el.dataset.vcpColorDone
       } catch (e) { /* dataset 清理失败不影响 */ }
