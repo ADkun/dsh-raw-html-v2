@@ -207,7 +207,8 @@ for (const v of ['--vcp-accent-primary', '--vcp-accent-lime', '--vcp-accent-blue
 }
 ok(sDark.indexOf('禁止全卡所有重点只用同一种颜色') === -1, '提示词不再强迫多色齐用')
 ok(sDark.indexOf('数字不整排染蓝') === -1 && sDark.indexOf('数值不染色') === -1, '提示词已解除数值与辅色的过度禁色（允许蓝标关键指标）')
-for (const token of ['--vcp-line', '--vcp-chip', 'var(--vcp-base,#1F1F1E)', 'border:0', '不编造', '主色统领与语义辅色', 'color-mix(in srgb,var(--vcp-accent-violet)', '不逐行轮换颜色']) {
+ok(sDark.indexOf('同屏 2~4 类') === -1 && sDark.indexOf('3~6 种角色色') !== -1, '积极配色提示词放开 2~4 类上限、鼓励 3~6 种角色色')
+for (const token of ['--vcp-line', '--vcp-chip', 'var(--vcp-base,#1F1F1E)', 'border:0', '不编造', '主色统领与积极语义辅色', 'color-mix(in srgb,var(--vcp-accent-violet)', '同类角色复用同色']) {
   ok(sDark.indexOf(token) !== -1, '暗色提示词包含新规则要素 ' + token)
 }
 ok(sLight.indexOf('var(--vcp-base,#F6F5F2)') !== -1, '亮色提示词根背景使用 var(--vcp-base,#F6F5F2)')
