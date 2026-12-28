@@ -375,7 +375,7 @@ class VCPColorEngine {
     const map = dark
       ? {
           base: '#1F1F1E', surface: '#262625', surfaceAlt: '#1A1A19', codeBg: '#141413',
-          border: '#62615D', borderStrong: '#8F8D88',
+          border: '#4A4946', line: '#353432', chip: '#2C2B29', borderStrong: '#8F8D88',
           textPrimary: '#DFDDD8', textSecondary: '#BDBBB6', textMuted: '#8F8D88',
           accentPrimary: '#FF9A3D', accentLime: '#B4E83A', accentBlue: '#7CC7EE',
           accentViolet: '#C3A6FF', accentCoral: '#FF7A6E', accentAmber: '#E8C547',
@@ -384,7 +384,7 @@ class VCPColorEngine {
         }
       : {
           base: '#F6F5F2', surface: '#FFFFFF', surfaceAlt: '#EFEDE9', codeBg: '#ECEAE4',
-          border: '#9A9893', borderStrong: '#5F605D',
+          border: '#C9C7C2', line: '#E1DFDA', chip: '#E7E5DF', borderStrong: '#5F605D',
           textPrimary: '#0A0908', textSecondary: '#3A3936', textMuted: '#5F605D',
           accentPrimary: '#964600', accentLime: '#4E6A06', accentBlue: '#0B5E82',
           accentViolet: '#5B3FA8', accentCoral: '#B42318', accentAmber: '#7A5200',

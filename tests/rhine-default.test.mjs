@@ -6,6 +6,8 @@ import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
 import vm from 'node:vm'
 
+// 与浏览器生产 bundle 一致加载 React（开发构建会 freeze element.props，导致引擎原地补 style 静默失败；同 card-chrome 测试约定）
+process.env.NODE_ENV = 'production'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = join(HERE, '..')
 const require = createRequire(import.meta.url)
@@ -75,13 +77,16 @@ for (const [tag, pal] of [['dark', darkPal], ['light', lightPal]]) {
   ok(distinct.size === 6, tag + ' 六个语义强调色互不相同（非单调单色强调）')
 }
 ok(darkPal.cssOklch && darkPal.toCSS().indexOf('--vcp-accent-lime: #B4E83A;') !== -1, 'toCSS 含 --vcp-accent-lime 变量')
+ok(darkPal.hex.line === '#353432' && darkPal.hex.border === '#4A4946' && darkPal.hex.chip === '#2C2B29', '暗色双极线 --vcp-line / --vcp-border 与芯片底 --vcp-chip 色值')
+ok(lightPal.hex.line === '#E1DFDA' && lightPal.hex.border === '#C9C7C2' && lightPal.hex.chip === '#E7E5DF', '亮色双极线 --vcp-line / --vcp-border 与芯片底 --vcp-chip 色值')
+ok(darkPal.toCSS().indexOf('--vcp-line:') !== -1 && darkPal.toCSS().indexOf('--vcp-chip:') !== -1 && lightPal.toCSS().indexOf('--vcp-line:') !== -1 && lightPal.toCSS().indexOf('--vcp-chip:') !== -1, 'toCSS 输出 --vcp-line 与 --vcp-chip 变量')
 ok(VCPColorEngine.generate({ movement: 'editorial' }).hex.accentPrimary !== darkPal.hex.accentPrimary, '其他预设不受 rhine-lab 影响')
 const typoPal = VCPColorEngine.generate({ movement: 'rhine-lab-typo' })
 ok(typoPal.audit.unknownPreset === true, '未知 movement 打 unknownPreset 标记，不再静默当通用色板')
 ok(darkPal.audit.unknownPreset === false && lightPal.audit.unknownPreset === false, '已知 rhine-lab 的 unknownPreset 为 false')
 
 const client = readFileSync(join(ROOT, 'lib/client.js'), 'utf8')
-ok(client.indexOf('VCPColorEngine.js?v=2026-12-27') !== -1, 'VCPColorEngine script URL 带版本串（绕过旧 URL 的 24h 缓存）')
+ok(client.indexOf('VCPColorEngine.js?v=2026-12-29') !== -1, 'VCPColorEngine script URL 带版本串（绕过旧 URL 的 24h 缓存）')
 const START = '    // ---- 卡片内代码高亮（v0.9.0'
 const END = '    // vc：DOM 节点 → React 元素'
 const i0 = client.indexOf(START)
@@ -142,16 +147,31 @@ function mountViaEngine(presetAttrs, preBg) {
   const radius = card.style.getPropertyValue('border-radius')
   const font = card.style.getPropertyValue('font-family')
   const limeVar = card.style.getPropertyValue('--vcp-accent-lime')
+  const lineVar = card.style.getPropertyValue('--vcp-line')
   const presetLeft = card.getAttribute('data-vcp-preset')
+  const modeLeft = card.getAttribute('data-vcp-mode')
+  const inlineBg = card.style.getPropertyValue('background')
   const kw = host.querySelector('code').style.getPropertyValue('--vcp-tk-keyword')
   document.body.removeChild(host)
-  return { radius, limeVar, presetLeft, kw, font }
+  return { radius, limeVar, lineVar, presetLeft, modeLeft, inlineBg, kw, font }
 }
 const eRhineDark = mountViaEngine('data-vcp-preset="rhine-lab"', '#141413')
 ok(eRhineDark.font.includes('RL Inter') && eRhineDark.radius === '0px' && eRhineDark.limeVar === '#B4E83A' && eRhineDark.presetLeft === null, 'applyColorVars: rhine 暗色下发直角、字体与变量并清理 dataset')
 ok(eRhineDark.kw === '#FF9A3D', 'applyColorVars 清理 dataset 后 vcpHealCardCode 仍给暗色代码莱茵色')
 const eRhineLight = mountViaEngine('data-vcp-preset="rhine-lab" data-vcp-mode="light"', '#ECEAE4')
-ok(eRhineLight.radius === '0px' && eRhineLight.limeVar === '#4E6A06' && eRhineLight.kw === '#964600', 'applyColorVars: rhine 亮色下发并联动亮色代码色')
+ok(eRhineLight.radius === '0px' && eRhineLight.limeVar === '#4E6A06' && eRhineLight.kw === '#964600' && eRhineLight.modeLeft === 'light' && eRhineLight.presetLeft === null, 'applyColorVars: rhine 亮色下发并联动亮色代码色、保留 data-vcp-mode')
+ok(eRhineDark.lineVar === '#353432' && eRhineLight.lineVar === '#E1DFDA', 'applyColorVars: 明暗下发双极线 --vcp-line 变量')
+{
+  const lightEl = document.createElement('div')
+  lightEl.setAttribute('data-vcp-preset', 'rhine-lab')
+  lightEl.setAttribute('data-vcp-mode', 'light')
+  lightEl.setAttribute('style', 'background:var(--vcp-base,#1F1F1E);color:var(--vcp-text-primary,#DFDDD8)')
+  document.body.appendChild(lightEl)
+  applyColorVars(lightEl)
+  const bgVal = lightEl.style.getPropertyValue('background')
+  ok(lightEl.getAttribute('data-vcp-mode') === 'light' && lightEl.style.getPropertyValue('--vcp-base') === '#F6F5F2' && bgVal.indexOf('var(--vcp-base') !== -1 && bgVal.trim() !== '#1F1F1E', 'applyColorVars 保留 data-vcp-mode=light、--vcp-base 切亮且行内背景仍走 var(--vcp-base)')
+  document.body.removeChild(lightEl)
+}
 const eEd = mountViaEngine('data-vcp-preset="editorial"', '#0d1117')
 ok(eEd.radius === '16px' && eEd.limeVar === '' && eEd.kw === ghDark.keyword, 'applyColorVars: editorial 基座 16px 不变且代码仍走 GitHub 色板')
 
@@ -185,7 +205,11 @@ ok(sLight.indexOf('当前默认模式为亮色') !== -1 && sLight.indexOf('data-
 for (const v of ['--vcp-accent-primary', '--vcp-accent-lime', '--vcp-accent-blue', '--vcp-accent-violet', '--vcp-accent-coral', '--vcp-accent-amber']) {
   ok(sDark.indexOf(v) !== -1, '提示词包含语义色变量 ' + v)
 }
-ok(sDark.indexOf('禁止全卡所有重点只用同一种颜色') !== -1, '提示词明确禁止全卡重点单色')
+ok(sDark.indexOf('禁止全卡所有重点只用同一种颜色') === -1, '提示词不再强迫多色齐用')
+for (const token of ['--vcp-line', '--vcp-chip', 'var(--vcp-base,#1F1F1E)', 'border:0', '不编造']) {
+  ok(sDark.indexOf(token) !== -1, '暗色提示词包含新规则要素 ' + token)
+}
+ok(sLight.indexOf('var(--vcp-base,#F6F5F2)') !== -1, '亮色提示词根背景使用 var(--vcp-base,#F6F5F2)')
 ok(sDark.indexOf(join(ROOT, 'styles', 'rhine-lab.md')) !== -1, '提示词指向真实存在的 rhine-lab.md 路径')
 for (const p of ['卡内代码块必须带语言类名', 'HTML 容器里不解析 Markdown', '用过的类必须定义']) { ok(sDark.split(p).length - 1 === 1, '结构协议只保留一处「' + p + '」') }
 ok(sDark.indexOf('【VCP风格选择】\n默认采用【莱茵生命 RHINE LAB】主题；用户明确指定其他风格时从其指定。') !== -1 && sDark.indexOf('除非用户明确表示') === -1, 'VCP风格选择只保留默认主题与用户指定')
@@ -256,6 +280,24 @@ const sb = { window: sbWin, DOMParser: dom.window.DOMParser, Node: dom.window.No
 vm.runInNewContext(readFileSync(join(ROOT, 'assets/vendor/vcp-engine-v1.js'), 'utf8'), sb)
 const stable = sbWin.__vcpStable
 ok(stable && typeof stable.render === 'function', 'vcp-engine-v1 在 vm 中正常引导')
+sbWin.__vcpColor = VCPColorEngine
+{
+  const tableRaw = '<div id="vcp-root" data-vcp-preset="rhine-lab"><table><thead><tr><th>参数</th><th>值</th></tr></thead><tbody><tr><td>a</td><td>1</td></tr></tbody></table></div>'
+  const rendered = stable.render(tableRaw, false)
+  const found = []
+  const walkTree = (n) => {
+    if (!n || typeof n !== 'object') return
+    const tagName = (typeof n.type === 'string' ? n.type : '') || n.tag || ''
+    if (tagName === 'table' || tagName === 'td' || tagName === 'th') found.push({ tagName, style: (n.props && n.props.style) || {} })
+    const ch = n.children || (n.props && n.props.children)
+    if (Array.isArray(ch)) ch.forEach(walkTree)
+    else if (ch && typeof ch === 'object') walkTree(ch)
+  }
+  walkTree(rendered)
+  const tEl = found.find((x) => x.tagName === 'table')
+  const dEl = found.find((x) => x.tagName === 'td')
+  ok(tEl && tEl.style.display === 'table' && dEl && dEl.style.overflowWrap === 'anywhere', '端到端 render：莱茵表格 display=table 且 td overflowWrap=anywhere')
+}
 
 console.log('rhine-default: ' + pass + ' passed, ' + fail + ' failed')
 process.exit(fail ? 1 : 0)

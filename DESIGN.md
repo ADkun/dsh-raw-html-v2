@@ -47,7 +47,7 @@
 - 根容器声明 `data-vcp-preset`，`VCPColorEngine` 自动生成整套 `--vcp-*` 变量和卡片基座（对比度闭环 ≥4.5:1）。常用变量：`--vcp-base` / `--vcp-surface` / `--vcp-border` / `--vcp-text-primary` / `--vcp-text-muted` / `--vcp-accent-primary` / `--vcp-code-bg` / `--vcp-danger`。
 - 预设：`rhine-lab`（默认卡片风格）/ `editorial` / `chiaroscuro` / `fauvism` / `cyberpunk` / `wabi_sabi`；人格 `cyber-hacker` / `jiangnan-scholar` / `void-prophet`。
 - 自定义属性：`data-vcp-mode="dark|light"`、`data-vcp-soul="色温,愉悦,激惹,熵"`、`data-vcp-accent="#hex|角度"`。引擎未就绪时根容器自带内联 style 兜底。
-- `rhine-lab` 另发 `--vcp-surface-alt` / `--vcp-border-strong` / `--vcp-text-secondary` 与六色语义变量；实色块用 `--vcp-orange-fill` / `--vcp-lime-fill`（字色 `#0A0908`）。细节见 `styles/rhine-lab.md`。
+- `rhine-lab` 另发 `--vcp-surface-alt` / `--vcp-line` / `--vcp-chip` / `--vcp-border-strong` / `--vcp-text-secondary` 与六色强调变量（单主强调纪律见风格文档）；实色块用 `--vcp-orange-fill` / `--vcp-lime-fill`（字色 `#0A0908`）。细节见 `styles/rhine-lab.md`。
 
 ## 2. 中文排版
 

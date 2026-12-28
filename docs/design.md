@@ -46,9 +46,13 @@ last_reviewed: 2026-12-28
 
 ### 默认卡片风格：莱茵生命（rhine-lab）
 未指定其他风格时默认莱茵生命，暗色默认；亮色由对话指定或配置 `raw-html-v2.cardTheme=light`，对话指定优先。
-- `buildRhineDefaultText(cardTheme)` 拼进 `buildStructuralText`：render 开启即常驻，不依赖 aesthetic。
-- `VCPColorEngine.PRESETS['rhine-lab']` 是策展固定色板，流式重建逐字节恒定；发 `--vcp-*` 与六色语义变量，文字在 base / surface / codeBg 上对比度 ≥4.5。
-- 卡底取皮肤 `--rl-sheet` 档，surface / border 顺延；`chromeForProps` 默认直角 0px 与 RL Inter 字族栈。
+- `lib/index.js` 的 `buildRhineDefaultText(cardTheme)` 拼进 `buildStructuralText`：render 开启即常驻，不依赖 aesthetic。提示词规定单主强调（默认橙 `--vcp-accent-primary` 作唯一主强调，绿/红仅标真实通过/失败状态，蓝主用于下划线链接，紫/琥珀仅少量分类或待定标签）、行内根背景写 `var(--vcp-base,兜底色)` 不写死 hex、不编造档案编号与假状态。
+- 双档容器：A 标准卡（默认，外框 `--vcp-border` + 内线 `--vcp-line`）与 B 短答轻刊头卡（短答用，根显式 `border:0;background:transparent` 抵消引擎基座默认外框与底色，顶部 48px 橙条刊头）。可选借件：小型反白墨标、阈值标尺 SVG、规格行点引导线。
+- `VCPColorEngine.PRESETS['rhine-lab']` 与 `generateRhineLab(dark)`（`assets/vendor/VCPColorEngine.js`）是策展固定色板，流式重建逐字节恒定；发 `--vcp-*` 与六色强调变量，含双极线 `--vcp-line`（内线发丝，暗 `#353432` / 亮 `#E1DFDA`）/ `--vcp-border`（外框，暗 `#4A4946` / 亮 `#C9C7C2`）与 `--vcp-chip`（行内 code 底），文字在 base / surface / codeBg 上对比度 ≥4.5。
+- `chromeForProps`（`assets/vendor/vcp-engine-v1.js`）对 rhine-lab 默认直角 0px 与 RL Inter 字族栈；非 rhine-lab 预设保持 16px 圆角不变。
+- `applyColorVars`（`assets/vendor/vcp-engine-v1.js`）挂载后清理 `data-vcp-preset` 等声明（代码高亮兜底与测试依赖 `data-vcp-preset` 移除），但保留 `data-vcp-mode` 供卡内 `[data-vcp-mode=...]` 选择器与状态检查使用。
+- `guardChildren`（`assets/vendor/vcp-engine-v1.js`）表格分支：table 保持 `display:table`（缺失才补）共享列网格、`width:100%` + `max-width:100%`，不默认加 `overflow-x`（横向滚动由外层 `overflow-x:auto` 容器承担；display:block 会产生匿名 shrink-wrap 表盒导致行缩宽）；td/th 默认补 `overflow-wrap:anywhere`，nowrap/pre 单元格补 `overflow:hidden` 与 `maxWidth:40em`，均不覆盖显式内联样式。
+- 引擎缓存约定：`VCPColorEngine.js` 改动后必须同步 bump `lib/client.js` 的 `VCP_COLOR_ENGINE_URL` 查询串（如 `?v=2026-12-29`），避免浏览器沿用旧版本脚本。
 - 完整色板与骨架见 `styles/rhine-lab.md`。
 
 ## 对外接口
