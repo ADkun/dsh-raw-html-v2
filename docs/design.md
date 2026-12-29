@@ -47,13 +47,13 @@ last_reviewed: 2026-12-28
 ### 默认卡片风格：莱茵生命（rhine-lab）
 未指定其他风格时默认莱茵生命，暗色默认；亮色由对话指定或配置 `raw-html-v2.cardTheme=light`，对话指定优先。
 - `lib/index.js` 的 `buildRhineDefaultText(cardTheme)` 拼进 `buildStructuralText`：render 开启即常驻，不依赖 aesthetic。提示词规定主色统领与积极语义辅色（橙 `--vcp-accent-primary` 管结论与行动，蓝管数据/读数、紫管分类、琥珀管参数/阈值、绿红管真实状态与趋势；多维度内容鼓励同屏 3~6 种角色色，KPI 读数、彩色顶条/边条、状态/参数列主动上色，小标签用 15%~20% `color-mix` 淡底芯片、重点面板可用 10%~12% 淡底，长句正文保持墨色且同类角色同色；长文/纯文字另配观点卡、序号标签、多列彩色顶条小面板与术语芯片配色工具箱，且【如何用VCP】理性分析默认走莱茵仪器面板而非极简终端风）、行内根背景写 `var(--vcp-base,兜底色)` 不写死 hex、不编造档案编号与假状态。
-- 双档容器：A 标准卡（默认，外框 `--vcp-border` + 内线 `--vcp-line`）与 B 短答轻刊头卡（短答用，根显式 `border:0;background:transparent` 抵消引擎基座默认外框与底色，顶部 48px 橙条刊头）。可选借件：小型反白墨标、阈值标尺 SVG、规格行点引导线。
+- 标准卡容器：外框 `--vcp-border` + 内线 `--vcp-line`。可选借件：小型反白墨标、阈值标尺 SVG、规格行点引导线。
 - `VCPColorEngine.PRESETS['rhine-lab']` 与 `generateRhineLab(dark)`（`assets/vendor/VCPColorEngine.js`）是策展固定色板，流式重建逐字节恒定；发 `--vcp-*` 与六色强调变量，含双极线 `--vcp-line`（内线发丝，暗 `#353432` / 亮 `#E1DFDA`）/ `--vcp-border`（外框，暗 `#4A4946` / 亮 `#C9C7C2`）与 `--vcp-chip`（行内 code 底），文字在 base / surface / codeBg 上对比度 ≥4.5。
 - `chromeForProps`（`assets/vendor/vcp-engine-v1.js`）对 rhine-lab 默认直角 0px 与 RL Inter 字族栈；非 rhine-lab 预设保持 16px 圆角不变。
 - `applyColorVars`（`assets/vendor/vcp-engine-v1.js`）挂载后清理 `data-vcp-preset` 等声明（代码高亮兜底与测试依赖 `data-vcp-preset` 移除），但保留 `data-vcp-mode` 供卡内 `[data-vcp-mode=...]` 选择器与状态检查使用。
 - `guardChildren`（`assets/vendor/vcp-engine-v1.js`）表格分支：table 保持 `display:table`（缺失才补）共享列网格、`width:100%` + `max-width:100%`，不默认加 `overflow-x`（横向滚动由外层 `overflow-x:auto` 容器承担；display:block 会产生匿名 shrink-wrap 表盒导致行缩宽）；td/th 默认补 `overflow-wrap:anywhere`，nowrap/pre 单元格补 `overflow:hidden` 与 `maxWidth:40em`，均不覆盖显式内联样式。
 - 引擎缓存约定：`VCPColorEngine.js` 改动后必须同步 bump `lib/client.js` 的 `VCP_COLOR_ENGINE_URL` 查询串（如 `?v=2026-12-29`），避免浏览器沿用旧版本脚本。
-- 完整色板 hex 兜底、字体与几何母题、组件配方、代码自动高亮色值与 A/B 骨架 HTML 已全部精简内联进 `buildRhineDefaultText(cardTheme)`（A/B 骨架用纯文本起止标记包裹、不加代码围栏；亮色配置时内部 modeHtml 会把骨架根属性与 var 兜底 hex 一并换成亮色版，B 卡始终保持透明无框）；原 `styles/rhine-lab.md` 已删除。额外风格索引 `buildAestheticText` 与 `styles/_INDEX.md` 的未命中回退也改为直接用常驻默认莱茵规范，不再 `read` 默认风格文件（_INDEX 只列非默认风格 slug）。
+- 完整色板 hex 兜底、字体与几何母题、组件配方、代码自动高亮色值与骨架 HTML 已全部精简内联进 `buildRhineDefaultText(cardTheme)`（骨架用纯文本起止标记包裹、不加代码围栏；亮色配置时内部 modeHtml 会把骨架根属性与 var 兜底 hex 一并换成亮色版）；原 `styles/rhine-lab.md` 已删除。额外风格索引 `buildAestheticText` 与 `styles/_INDEX.md` 的未命中回退也改为直接用常驻默认莱茵规范，不再 `read` 默认风格文件（_INDEX 只列非默认风格 slug）。
 
 ## 对外接口
 浏览器侧：`window.__vcpStable`（引擎句柄）、`window.__dshInput`（交互桥）、`window.__vcpPost`（DOM 后处理）、`window.__vcpTrusted`。Host 侧：`/fonts-v2`、`/vendor-v2`、`/dsh-raw-html-v2` loopback RPC。`createCardDownload()` 与 `createAestheticViewer()` 是工厂：对外只有 init() / open()。`styleRepo` 管 style/font 纯函数，`promptBuilder` 管 prompt 组装。

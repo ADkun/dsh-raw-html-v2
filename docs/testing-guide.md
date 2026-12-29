@@ -67,7 +67,7 @@ last_reviewed: 2026-12-28
 | code-highlight | 分词器六类 token、两套配色在 4 种底色上对比度 ≥4.5、四条触发条件、实体还原、挂载后按真实合成底色下发（含 `<style>` 底色 / 半透明叠色 / 判不出撤变量）、源码接线 | `node tests/code-highlight.test.mjs` |
 | code-highlight-render | 真实 vc 通道：token 走 `var(--vcp-tk-*)`、`data-vcp-tk` 标记、pre 样式保留、无语言与模型自有 span 保持文本 | `node tests/code-highlight-render.test.mjs` |
 | index-style-repo | styleRepo 纯函数：parseFontCats/parseStyleMeta/parseFontAliasMap/buildStyleMd | `node tests/index-style-repo.test.mjs` |
-| rhine-default | rhine-lab 明暗固定色板与三种底色上文字/六色对比度 ≥4.5、代码色板对比度、真实 `applyColorVars` 下发变量清理 dataset 后 `vcpHealCardCode` 莱茵上色与非莱茵回落 GitHub 色板、`chromeForProps` 直角与字体内联不覆盖、公开 `apply(ctx)` 下 `cardTheme` schema 边界校验及配置变更实时切换默认亮暗提示词、VCPColorEngine.js no-store 缓存头与 URL 版本串、未知 preset 的 unknownPreset 告警、buildStructuralText 的【面向用户的回复】两条、默认提示词内联 A/B 骨架可渲染且 A 类选择器 ≤12 / B 透明无框、rhine-lab.md 已删除且提示词与额外风格索引均不引用它、长文配色工具箱与无极简终端风冲突断言 | `node tests/rhine-default.test.mjs` |
+| rhine-default | rhine-lab 明暗固定色板与三种底色上文字/六色对比度 ≥4.5、代码色板对比度、真实 `applyColorVars` 下发变量清理 dataset 后 `vcpHealCardCode` 莱茵上色与非莱茵回落 GitHub 色板、`chromeForProps` 直角与字体内联不覆盖、公开 `apply(ctx)` 下 `cardTheme` schema 边界校验及配置变更实时切换默认亮暗提示词、VCPColorEngine.js no-store 缓存头与 URL 版本串、未知 preset 的 unknownPreset 告警、buildStructuralText 的【面向用户的回复】两条、默认提示词内联骨架可渲染且类选择器 ≤12、rhine-lab.md 已删除且提示词与额外风格索引均不引用它、长文配色工具箱与无极简终端风冲突断言 | `node tests/rhine-default.test.mjs` |
 
 ## 迁移矩阵
 本模块核心对象为不可变值对象（作用域卡）与缓存（createSettleCache）、热窗控制器（createHotWindow），无状态机，故无迁移矩阵；其恒真条件由 I1–I7 用例覆盖。
