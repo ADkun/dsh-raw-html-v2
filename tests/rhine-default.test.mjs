@@ -1,6 +1,6 @@
 // rhine-default.test.mjs — 莱茵生命默认卡片风格（rhine-lab）回归测试
 // 覆盖：明暗固定色板与多角色对比度 ≥4.5、真实引擎变量下发到代码高亮衔接、Host apply 配置到注入提示词行为。
-import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
+import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 import { createRequire } from 'node:module'
@@ -212,13 +212,15 @@ for (const token of ['--vcp-line', '--vcp-chip', 'var(--vcp-base,#1F1F1E)', 'bor
   ok(sDark.indexOf(token) !== -1, '暗色提示词包含新规则要素 ' + token)
 }
 ok(sLight.indexOf('var(--vcp-base,#F6F5F2)') !== -1, '亮色提示词根背景使用 var(--vcp-base,#F6F5F2)')
-ok(sDark.indexOf(join(ROOT, 'styles', 'rhine-lab.md')) !== -1, '提示词指向真实存在的 rhine-lab.md 路径')
+ok(sDark.indexOf('rhine-lab.md') === -1 && !existsSync(join(ROOT, 'styles', 'rhine-lab.md')), 'rhine-lab.md 已删除且默认提示词不再引用外部文件路径')
+ok(['#FF7A6E', '#5B3FA8', 'M527.5 297L', 'max-width:40em', 'orange-fill', '【骨架 A 开始】', '【骨架 B 开始】'].every((t) => sDark.indexOf(t) !== -1), '内联提示词保留原文件关键色值、母题与 A/B 骨架')
 for (const p of ['卡内代码块必须带语言类名', 'HTML 容器里不解析 Markdown', '用过的类必须定义']) { ok(sDark.split(p).length - 1 === 1, '结构协议只保留一处「' + p + '」') }
 ok(sDark.indexOf('【VCP风格选择】\n默认采用【莱茵生命 RHINE LAB】主题；用户明确指定其他风格时从其指定。') !== -1 && sDark.indexOf('除非用户明确表示') === -1, 'VCP风格选择只保留默认主题与用户指定')
 const sAes = builders.buildAestheticText(join(ROOT, 'EDITORIAL.md'), join(ROOT, 'BREATH.md'), join(ROOT, 'FRAMING.md'), join(ROOT, 'CONTENT.md'), join(ROOT, 'VCP-INTERACTIONS.md'), join(ROOT, 'styles', '_INDEX.md'), join(ROOT, 'styles'))
 ok(sAes.indexOf('【额外风格】') === 0 && sAes.indexOf('【审美底线·公约】') === -1, '额外风格只给渐进式检索索引，不重复公约')
 ok(sAes.indexOf('1. read ' + join(ROOT, 'styles', '_INDEX.md')) !== -1 && sAes.indexOf(pathMod.join(ROOT, 'styles', '<slug>.md')) !== -1 && sAes.indexOf('VCP-INTERACTIONS.md') !== -1, '额外风格索引指向风格、字体与五份细则（真实路径）')
 ok(sAes.length < 600, '额外风格索引保持精短（' + sAes.length + ' 字符）')
+ok(sAes.indexOf('rhine-lab.md') === -1 && sAes.indexOf('常驻提示词内联') !== -1, '额外风格索引未命中回退走内联默认莱茵而不读已删文件')
 
 const tmpHome = mkdtempSync(join(ROOT, '.rhine-test-home-'))
 const savedUserProfile = process.env.USERPROFILE
@@ -300,10 +302,11 @@ sbWin.__vcpColor = VCPColorEngine
   const dEl = found.find((x) => x.tagName === 'td')
   ok(tEl && tEl.style.display === 'table' && dEl && dEl.style.overflowWrap === 'anywhere', '端到端 render：莱茵表格 display=table 且 td overflowWrap=anywhere')
 
-  const docMd = readFileSync(join(ROOT, 'styles/rhine-lab.md'), 'utf8')
-  const skA = docMd.split('```html').slice(1).map((s) => s.split('```')[0].trim()).find((s) => s.indexOf('id="vcp-root"') !== -1 && s.indexOf('border:0') === -1)
+  const skA = (sDark.match(/【骨架 A 开始】\r?\n([\s\S]*?)\r?\n【骨架 A 结束】/) || [])[1] || ''
+  const skB = (sDark.match(/【骨架 B 开始】\r?\n([\s\S]*?)\r?\n【骨架 B 结束】/) || [])[1] || ''
   const styleCss = (skA.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || ''
-  const clsSet = new Set([...styleCss.matchAll(/\.([A-Za-z_][A-Za-z0-9_-]*)/g)].map((m) => m[1]))
+  const selPart = styleCss.split('}').map((b) => b.split('{')[0]).join(' ')
+  const clsSet = new Set([...selPart.matchAll(/\.([A-Za-z_][A-Za-z0-9_-]*)/g)].map((m) => m[1]))
   const colored = []
   const walkColor = (n) => {
     if (!n || typeof n !== 'object') return
@@ -315,6 +318,11 @@ sbWin.__vcpColor = VCPColorEngine
   }
   walkColor(stable.render(skA, false))
   ok(clsSet.size <= 12 && colored.length >= 1 && skA.indexOf('color-mix(in srgb,var(--vcp-accent-violet)') !== -1 && !/#vcp-root \.num\{[^}]*color:/.test(styleCss) && !/\n\s*\n/.test(skA), 'A 骨架演示语义辅色与淡底芯片，.num 类不锁 color 以便行内改色生效且类选择器 ≤12、无空行（实测类数 ' + clsSet.size + '）')
+  const bRootTag = (skB.match(/<div[^>]*>/) || [''])[0]
+  const skALight = (sLight.match(/【骨架 A 开始】\r?\n([\s\S]*?)\r?\n【骨架 A 结束】/) || [])[1] || ''
+  const skALightTag = (skALight.match(/<div[^>]*>/) || [''])[0]
+  ok(skALightTag.indexOf('data-vcp-mode="light"') !== -1 && skALightTag.indexOf('var(--vcp-base,#F6F5F2)') !== -1 && skALight.indexOf('#FF9A3D') === -1, 'cardTheme=light 时内联 A 骨架直接给出亮色根属性与亮色兜底 hex（非暗骨架凑数）')
+  ok(skB !== '' && bRootTag.indexOf('border:0;background:transparent') !== -1 && stable.render(skB, false) !== null && !/\n\s*\n/.test(skB) && skB.indexOf('```') === -1, 'B 轻刊头骨架内联在默认提示词中且透明无框、可渲染、无空行与代码围栏')
 }
 
 console.log('rhine-default: ' + pass + ' passed, ' + fail + ' failed')

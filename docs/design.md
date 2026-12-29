@@ -53,7 +53,7 @@ last_reviewed: 2026-12-28
 - `applyColorVars`（`assets/vendor/vcp-engine-v1.js`）挂载后清理 `data-vcp-preset` 等声明（代码高亮兜底与测试依赖 `data-vcp-preset` 移除），但保留 `data-vcp-mode` 供卡内 `[data-vcp-mode=...]` 选择器与状态检查使用。
 - `guardChildren`（`assets/vendor/vcp-engine-v1.js`）表格分支：table 保持 `display:table`（缺失才补）共享列网格、`width:100%` + `max-width:100%`，不默认加 `overflow-x`（横向滚动由外层 `overflow-x:auto` 容器承担；display:block 会产生匿名 shrink-wrap 表盒导致行缩宽）；td/th 默认补 `overflow-wrap:anywhere`，nowrap/pre 单元格补 `overflow:hidden` 与 `maxWidth:40em`，均不覆盖显式内联样式。
 - 引擎缓存约定：`VCPColorEngine.js` 改动后必须同步 bump `lib/client.js` 的 `VCP_COLOR_ENGINE_URL` 查询串（如 `?v=2026-12-29`），避免浏览器沿用旧版本脚本。
-- 完整色板与骨架见 `styles/rhine-lab.md`。
+- 完整色板 hex 兜底、字体与几何母题、组件配方、代码自动高亮色值与 A/B 骨架 HTML 已全部精简内联进 `buildRhineDefaultText(cardTheme)`（A/B 骨架用纯文本起止标记包裹、不加代码围栏；亮色配置时内部 modeHtml 会把骨架根属性与 var 兜底 hex 一并换成亮色版，B 卡始终保持透明无框）；原 `styles/rhine-lab.md` 已删除。额外风格索引 `buildAestheticText` 与 `styles/_INDEX.md` 的未命中回退也改为直接用常驻默认莱茵规范，不再 `read` 默认风格文件（_INDEX 只列非默认风格 slug）。
 
 ## 对外接口
 浏览器侧：`window.__vcpStable`（引擎句柄）、`window.__dshInput`（交互桥）、`window.__vcpPost`（DOM 后处理）、`window.__vcpTrusted`。Host 侧：`/fonts-v2`、`/vendor-v2`、`/dsh-raw-html-v2` loopback RPC。`createCardDownload()` 与 `createAestheticViewer()` 是工厂：对外只有 init() / open()。`styleRepo` 管 style/font 纯函数，`promptBuilder` 管 prompt 组装。

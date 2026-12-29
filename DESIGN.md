@@ -43,11 +43,11 @@
 
 ## 1. 色板与声明式配色
 
-- 四色系、选色与明度契约见 `EDITORIAL.md` §1；莱茵生命完整色板见 `styles/rhine-lab.md`。
+- 四色系、选色与明度契约见 `EDITORIAL.md` §1；莱茵生命完整色板与骨架已内联于 `lib/index.js` 的 `buildRhineDefaultText` 常驻提示词。
 - 根容器声明 `data-vcp-preset`，`VCPColorEngine` 自动生成整套 `--vcp-*` 变量和卡片基座（对比度闭环 ≥4.5:1）。常用变量：`--vcp-base` / `--vcp-surface` / `--vcp-border` / `--vcp-text-primary` / `--vcp-text-muted` / `--vcp-accent-primary` / `--vcp-code-bg` / `--vcp-danger`。
 - 预设：`rhine-lab`（默认卡片风格）/ `editorial` / `chiaroscuro` / `fauvism` / `cyberpunk` / `wabi_sabi`；人格 `cyber-hacker` / `jiangnan-scholar` / `void-prophet`。
 - 自定义属性：`data-vcp-mode="dark|light"`、`data-vcp-soul="色温,愉悦,激惹,熵"`、`data-vcp-accent="#hex|角度"`。引擎未就绪时根容器自带内联 style 兜底。
-- `rhine-lab` 另发 `--vcp-surface-alt` / `--vcp-line` / `--vcp-chip` / `--vcp-border-strong` / `--vcp-text-secondary` 与六色强调变量（主色统领与积极语义辅色纪律见风格文档）；实色块用 `--vcp-orange-fill` / `--vcp-lime-fill`（字色 `#0A0908`）。细节见 `styles/rhine-lab.md`。
+- `rhine-lab` 另发 `--vcp-surface-alt` / `--vcp-line` / `--vcp-chip` / `--vcp-border-strong` / `--vcp-text-secondary` 与六色强调变量（主色统领与积极语义辅色纪律、全量 hex 兜底与 A/B 骨架均内联在 `buildRhineDefaultText`）；实色块用 `--vcp-orange-fill` / `--vcp-lime-fill`（字色 `#0A0908`）。原 `styles/rhine-lab.md` 已并入常驻提示词并删除。
 
 ## 2. 中文排版
 

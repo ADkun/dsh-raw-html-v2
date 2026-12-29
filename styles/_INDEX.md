@@ -1,8 +1,7 @@
 # 美学风格索引（styles/_INDEX.md）
 
-先 read 本文件 → 按场景/标签命中一个 slug → read `styles/<slug>.md`。未指定或未命中读 `rhine-lab`（莱茵生命，默认；暗色默认，可加 `data-vcp-mode="light"`）。每个风格继承【审美底线·公约】（styles/_BASELINE.md），只写差异。
+先 read 本文件 → 按场景/标签命中一个非默认 slug → read `styles/<slug>.md`。未指定或未命中时直接用常驻提示词已内联的默认莱茵生命规范（含色板与 A/B 骨架），无需 read 任何默认风格文件。各独立风格继承【审美底线·公约】（styles/_BASELINE.md），只写差异。
 
-- rhine-lab — 莱茵生命 · **默认风格** · 工业档案/实验仪器/工程与代码/通用（暖黑或石灰纸面 · 双极发丝线 · 橙主色+积极语义多色 · 专属代码高亮）
 - porcelain-data — 青瓷蓝 · 数据/学术/理性/时序（有序单序列 · 明度=数值）
 - wire-news — 编辑部红 · 新闻/晚报/杂志/榜单（灰阶承载 + 唯一强调色）
 - wabi-sabi — 侘寂 · 文学/散文/禅意/留白（纸感 · 枯寂 · 不对称）
