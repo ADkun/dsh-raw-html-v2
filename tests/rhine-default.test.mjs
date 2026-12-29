@@ -212,6 +212,8 @@ for (const token of ['--vcp-line', '--vcp-chip', 'var(--vcp-base,#1F1F1E)', 'bor
   ok(sDark.indexOf(token) !== -1, '暗色提示词包含新规则要素 ' + token)
 }
 ok(sLight.indexOf('var(--vcp-base,#F6F5F2)') !== -1, '亮色提示词根背景使用 var(--vcp-base,#F6F5F2)')
+ok(sDark.indexOf('极简终端风') === -1 && sDark.indexOf('理性分析/代码/终端等 → 莱茵仪器面板（彩色分节、模块色卡与深色代码框）') !== -1, '结构协议理性分析不再导向极简终端风而导向莱茵仪器面板')
+ok(['长文与纯文字场景积极配色', '观点卡', '淡底同色小芯片', '2~3 列小面板'].every((t) => sDark.indexOf(t) !== -1), '默认提示词包含长文与纯文字积极配色工具箱')
 ok(sDark.indexOf('rhine-lab.md') === -1 && !existsSync(join(ROOT, 'styles', 'rhine-lab.md')), 'rhine-lab.md 已删除且默认提示词不再引用外部文件路径')
 ok(['#FF7A6E', '#5B3FA8', 'M527.5 297L', 'max-width:40em', 'orange-fill', '【骨架 A 开始】', '【骨架 B 开始】'].every((t) => sDark.indexOf(t) !== -1), '内联提示词保留原文件关键色值、母题与 A/B 骨架')
 for (const p of ['卡内代码块必须带语言类名', 'HTML 容器里不解析 Markdown', '用过的类必须定义']) { ok(sDark.split(p).length - 1 === 1, '结构协议只保留一处「' + p + '」') }

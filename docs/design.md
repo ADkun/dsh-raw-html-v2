@@ -46,7 +46,7 @@ last_reviewed: 2026-12-28
 
 ### 默认卡片风格：莱茵生命（rhine-lab）
 未指定其他风格时默认莱茵生命，暗色默认；亮色由对话指定或配置 `raw-html-v2.cardTheme=light`，对话指定优先。
-- `lib/index.js` 的 `buildRhineDefaultText(cardTheme)` 拼进 `buildStructuralText`：render 开启即常驻，不依赖 aesthetic。提示词规定主色统领与积极语义辅色（橙 `--vcp-accent-primary` 管结论与行动，蓝管数据/读数、紫管分类、琥珀管参数/阈值、绿红管真实状态与趋势；多维度内容鼓励同屏 3~6 种角色色，KPI 读数、彩色顶条/边条、状态/参数列主动上色，小标签用 15%~20% `color-mix` 淡底芯片、重点面板可用 10%~12% 淡底，长句正文保持墨色且同类角色同色）、行内根背景写 `var(--vcp-base,兜底色)` 不写死 hex、不编造档案编号与假状态。
+- `lib/index.js` 的 `buildRhineDefaultText(cardTheme)` 拼进 `buildStructuralText`：render 开启即常驻，不依赖 aesthetic。提示词规定主色统领与积极语义辅色（橙 `--vcp-accent-primary` 管结论与行动，蓝管数据/读数、紫管分类、琥珀管参数/阈值、绿红管真实状态与趋势；多维度内容鼓励同屏 3~6 种角色色，KPI 读数、彩色顶条/边条、状态/参数列主动上色，小标签用 15%~20% `color-mix` 淡底芯片、重点面板可用 10%~12% 淡底，长句正文保持墨色且同类角色同色；长文/纯文字另配观点卡、序号标签、多列彩色顶条小面板与术语芯片配色工具箱，且【如何用VCP】理性分析默认走莱茵仪器面板而非极简终端风）、行内根背景写 `var(--vcp-base,兜底色)` 不写死 hex、不编造档案编号与假状态。
 - 双档容器：A 标准卡（默认，外框 `--vcp-border` + 内线 `--vcp-line`）与 B 短答轻刊头卡（短答用，根显式 `border:0;background:transparent` 抵消引擎基座默认外框与底色，顶部 48px 橙条刊头）。可选借件：小型反白墨标、阈值标尺 SVG、规格行点引导线。
 - `VCPColorEngine.PRESETS['rhine-lab']` 与 `generateRhineLab(dark)`（`assets/vendor/VCPColorEngine.js`）是策展固定色板，流式重建逐字节恒定；发 `--vcp-*` 与六色强调变量，含双极线 `--vcp-line`（内线发丝，暗 `#353432` / 亮 `#E1DFDA`）/ `--vcp-border`（外框，暗 `#4A4946` / 亮 `#C9C7C2`）与 `--vcp-chip`（行内 code 底），文字在 base / surface / codeBg 上对比度 ≥4.5。
 - `chromeForProps`（`assets/vendor/vcp-engine-v1.js`）对 rhine-lab 默认直角 0px 与 RL Inter 字族栈；非 rhine-lab 预设保持 16px 圆角不变。
